@@ -185,6 +185,15 @@ const APP_MENU: AppMenuItem[] = [
         accent: "#c2a3ff",
     },
     {
+        id: 5,
+        icon: "🎵",
+        title: "MUDMUE Jim",
+        desc: "เกมจิ้มตามจังหวะ จากเพลง YouTube",
+        cta: "เข้าเล่น →",
+        path: "/jim",
+        accent: "#ff5fae",
+    },
+    {
         id: 4,
         icon: "📖",
         title: "Story Book",

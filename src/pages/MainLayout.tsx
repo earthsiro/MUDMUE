@@ -34,6 +34,11 @@ const MainMenuList: MainMenuProps[] = [
     path: "/ww-draft",
   },
   {
+    id: 6,
+    name: "MUDMUE Jim",
+    path: "/jim",
+  },
+  {
     id: 5,
     name: "Story Book",
     path: "/story-book",
