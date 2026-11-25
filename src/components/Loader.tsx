@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useState } from "react";
+import { ReactNode, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 import IconPunchLeft from "../assets/punch-left-blue.png";
@@ -9,16 +9,7 @@ import IconPunchRight from "../assets/punch-right-red.png";
 
 
 
-// สร้าง context
-interface LoaderContextProps {
-    showLoader: () => void;
-    hideLoader: () => void;
-}
-
-const LoaderContext = createContext<LoaderContextProps>({
-    showLoader: () => {},
-    hideLoader: () => {},
-});
+import { LoaderContext } from "./loaderContext";
 
 const punchLeftAnim = keyframes`
   0% { transform: translateX(0); }
@@ -94,5 +85,3 @@ export const LoaderProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
-// hook ใช้เรียก
-export const useLoader = () => useContext(LoaderContext);

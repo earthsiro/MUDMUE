@@ -8,7 +8,7 @@ import IconMarkLocation from "../../../assets/icon-mark-location.png"
 import { Place } from "./mockPlace";
 
 // Leaflet marker icon fix for Vite/React
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -33,7 +33,7 @@ function FlyToSelected({ place }: { place: Place | undefined }) {
     if (place) {
       map.flyTo([place.lat, place.lng], 16, { duration: 1 });
     }
-  }, [place]);
+  }, [place, map]);
   return null;
 }
 
@@ -56,7 +56,7 @@ const currentLocationIcon = L.divIcon({
 });
 
 const FoodMap: React.FC<FoodMapProps> = ({ places, selectedPlaceId, currentLocation, onMapClick }) => {
-  const mapRef = React.useRef<any>(null);
+  const mapRef = React.useRef<L.Map>(null);
   const selectedPlace = places.find((p) => p.id === selectedPlaceId);
   const initialCenter: [number, number] = currentLocation 
     ? [currentLocation.lat, currentLocation.lng] 

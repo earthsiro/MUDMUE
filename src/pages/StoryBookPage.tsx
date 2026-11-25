@@ -3,7 +3,7 @@ import { MudmueButton } from "../components/MudmueButton";
 import { MudmueInput } from "../components/MudmueInput";
 import React from "react";
 import styled from "styled-components";
-import { useLoader } from "../components/Loader";
+import { useLoader } from "../components/loaderContext";
 
 const StoryBookContainer = styled.div`
     width: 100%;

@@ -34,7 +34,7 @@ import { breakpoints } from "../../../styles/breakpoints";
 import { createMatchAsync } from "../../../services/matchService";
 import { spinRoundsWithCarryOver } from "../../../helpers/spinHelp";
 import styled from "styled-components";
-import { useLoader } from "../../../components/Loader";
+import { useLoader } from "../../../components/loaderContext";
 
 const Wrap = styled.div`
     width: 100%;
