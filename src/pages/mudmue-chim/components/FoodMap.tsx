@@ -5,14 +5,18 @@ import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "re
 import React, { useEffect } from "react";
 
 import IconMarkLocation from "../../../assets/icon-mark-location.png"
+import MarkerIcon from "leaflet/dist/images/marker-icon.png";
+import MarkerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+import MarkerShadow from "leaflet/dist/images/marker-shadow.png";
 import { Place } from "./mockPlace";
 
-// Leaflet marker icon fix for Vite/React
+// Leaflet marker icon fix for Vite/React — Leaflet หา path รูปหมุดเองไม่เจอเมื่อถูก bundle
+// ใช้รูปจากแพ็กเกจ leaflet ที่ติดตั้งไว้ (Vite ใส่ให้ใน build) แทน unpkg — ออฟไลน์แล้วหมุดไม่หาย
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconRetinaUrl: MarkerIcon2x,
+  iconUrl: MarkerIcon,
+  shadowUrl: MarkerShadow,
 });
 
 interface CurrentLocation {
