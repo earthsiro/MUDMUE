@@ -1,4 +1,9 @@
+import { ChopEditPage } from "../pages/mudmue-chop/ChopEditPage";
+import { ChopMenuPage } from "../pages/mudmue-chop/ChopMenuPage";
+import { ChopOverview } from "../pages/mudmue-chop/ChopOverview";
+import { ChopPickPage } from "../pages/mudmue-chop/ChopPickPage";
 import { FoodMapPage } from "../pages/mudmue-chim/MudmueChimPage";
+import { MudmueChopPage } from "../pages/mudmue-chop/MudmueChopPage";
 import { HomePage } from "../pages/home/HomePage";
 import { MainLayout } from "../pages/MainLayout";
 import { MudmueDashboard } from "../pages/mudmue-pick/dashboard/MudmueDashboard";
@@ -89,6 +94,17 @@ export const routes = [
       { path: "pick/*", element: <Navigate to="/chok" replace /> },
       // { path: "leader-board", element: <LeaderBoardPage /> },
       { path: "chim", element: <FoodMapPage /> },
+      {
+        path: "chop",
+        element: <MudmueChopPage />,
+        children: [
+          { index: true, element: <ChopOverview /> },
+          { path: "pick", element: <ChopPickPage /> },
+          { path: "menu/:menuId", element: <ChopMenuPage /> },
+          { path: "menu/:menuId/edit", element: <ChopEditPage /> },
+          { path: "*", element: <Navigate to="/chop" replace /> },
+        ],
+      },
       { path: "story-book", element: <StoryBookPage /> },
     ],
   },

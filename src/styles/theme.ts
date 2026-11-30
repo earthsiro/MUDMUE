@@ -137,6 +137,8 @@ export const layout = {
 export const font = {
     /** Noto Sans Thai มีตัวละตินในตัว — Noto Sans เป็นสำรองกรณีโหลดไม่ทัน */
     family: "'Noto Sans Thai', 'Noto Sans', system-ui, sans-serif",
+    /** หัวข้อแบบใบเมนูร้านอาหาร (Chop) — ใช้กับหัวข้อ/เลขคอร์สเท่านั้น ไม่ใช้กับเนื้อความ */
+    serif: "'Noto Serif Thai', 'Noto Sans Thai', serif",
 } as const;
 
 /** ปุ่ม/ช่องที่นิ้วกดต้องไม่เล็กกว่านี้ */

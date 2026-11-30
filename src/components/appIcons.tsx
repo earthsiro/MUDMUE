@@ -153,3 +153,31 @@ export const IconList = (p: IconProps) => (
         <circle cx="4.5" cy="18" r="1" />
     </Svg>
 );
+
+/** Chop — ดาว (ที่หนึ่งในใจ) */
+export const IconStar = (p: IconProps) => (
+    <Svg {...p}>
+        <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
+    </Svg>
+);
+
+/** แชร์เป็นรูป */
+export const IconImage = (p: IconProps) => (
+    <Svg {...p}>
+        <rect x="3" y="5" width="18" height="14" rx="3" />
+        <circle cx="9" cy="10" r="1.6" />
+        <path d="M21 16l-5-5-8 8" />
+    </Svg>
+);
+
+export const IconChevronRight = (p: IconProps) => (
+    <Svg {...p}>
+        <path d="M9 5l7 7-7 7" />
+    </Svg>
+);
+
+export const IconChevronLeft = (p: IconProps) => (
+    <Svg {...p}>
+        <path d="M15 5l-7 7 7 7" />
+    </Svg>
+);

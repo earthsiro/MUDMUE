@@ -1,6 +1,8 @@
 /* Noto Sans Thai = ฟอนต์หลักของเว็บ (มีตัวละตินในตัว) · Noto Sans เป็นสำรอง */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+/* Noto Serif Thai — หัวข้อแบบใบเมนูของ MUDMUE Chop เท่านั้น */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@600;700&display=swap');
 /* Archivo — heading/body face for the WW Draft "Modernist" theme only. Thai text
    has no Archivo glyphs and falls through to Noto Sans automatically. */
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap');

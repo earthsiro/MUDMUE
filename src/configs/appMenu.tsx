@@ -1,4 +1,4 @@
-import { IconBook, IconMapPin, IconMusic, IconReceipt, IconShield, IconShuffle } from "../components/appIcons";
+import { IconBook, IconMapPin, IconMusic, IconReceipt, IconShield, IconShuffle, IconStar } from "../components/appIcons";
 
 import { brand, color } from "../styles/theme";
 
@@ -52,6 +52,15 @@ export const APP_MENU: AppMenuItem[] = [
         Icon: IconMusic,
         iconBg: brand.blue,
         iconInk: color.onPrimary,
+    },
+    {
+        path: "/chop",
+        title: "MUDMUE Chop",
+        short: "Chop",
+        desc: "เมนูที่หนึ่งในใจ แบบฟูลคอร์ส",
+        Icon: IconStar,
+        iconBg: brand.pinkSoft,
+        iconInk: brand.ink,
     },
     {
         path: "/ww-draft",
