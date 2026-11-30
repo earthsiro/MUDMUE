@@ -23,6 +23,7 @@ import { breakpoints } from "../../../styles/breakpoints";
 import { formatHanSummaryText } from "../../../helpers/hanShare";
 import styled from "styled-components";
 import { useHan } from "../context/hanContext";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
 
 const Totals = styled.div`
     display: flex;
@@ -218,8 +219,8 @@ export const SummarySection = () => {
 
             {/* ล้างบิลที่กรอกค้างไว้เป็นการกระทำที่ย้อนกลับไม่ได้ — ถามก่อนเสมอ
                 ยิ่งถ้ายังไม่ได้บันทึกลงประวัติ ข้อความจะเตือนแรงขึ้นด้วย */}
-            <dialog id={RESET_MODAL_ID} className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id={RESET_MODAL_ID}>
+                <DialogBox>
                     <ResetBox>
                         <h3>เริ่มบิลใหม่?</h3>
                         <span>
@@ -243,8 +244,8 @@ export const SummarySection = () => {
                             </ChokButton>
                         </Actions>
                     </ResetBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
         </HanSection>
     );
 };

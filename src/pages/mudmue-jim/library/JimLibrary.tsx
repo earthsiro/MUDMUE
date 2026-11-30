@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DIFFICULTY_LABEL } from "../jimLabels";
 import { breakpoints } from "../../../styles/breakpoints";
+import { cardSurface, color, glass, radius } from "../../../styles/theme";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 
@@ -64,7 +65,7 @@ const StatusDot = styled.span<{ $state: "ok" | "off" | "checking" }>`
     gap: 6px;
     font-size: 13px;
     font-weight: 600;
-    color: ${({ $state }) => ($state === "ok" ? "#13804b" : $state === "off" ? chok.dangerInk : chok.muted)};
+    color: ${({ $state }) => ($state === "ok" ? color.success : $state === "off" ? chok.dangerInk : chok.muted)};
 
     &::before {
         content: "";
@@ -107,9 +108,8 @@ const Grid = styled.div`
 const TrackCard = styled.article`
     display: flex;
     flex-direction: column;
-    background: ${chok.surface};
-    border: 1px solid ${chok.line};
-    border-radius: 14px;
+    ${cardSurface}
+    border-radius: ${radius.lg};
     overflow: hidden;
 `;
 
@@ -144,7 +144,7 @@ const ConfirmDelete = styled.button`
     font: inherit;
     font-size: 12.5px;
     font-weight: 700;
-    color: #fff;
+    color: ${color.onPrimary};
     background: ${chok.danger};
     cursor: pointer;
 `;
@@ -430,7 +430,7 @@ export const JimLibrary = () => {
                                             $tone="danger"
                                             aria-label={`ลบ ${t.title}`}
                                             onClick={() => void onDelete(t.id)}
-                                            style={{ background: "rgba(255,255,255,0.9)" }}
+                                            style={{ background: glass.hover }}
                                         >
                                             ✕
                                         </ChokIconButton>

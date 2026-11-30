@@ -3,8 +3,11 @@ import "leaflet/dist/leaflet.css";
 import L, { LeafletMouseEvent } from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import React, { useEffect } from "react";
+import { color, shadow } from "../../../styles/theme";
 
-import IconMarkLocation from "../../../assets/icon-mark-location.png"
+import { IconLocate } from "../../../components/appIcons";
+import styled from "styled-components";
+
 import MarkerIcon from "leaflet/dist/images/marker-icon.png";
 import MarkerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import MarkerShadow from "leaflet/dist/images/marker-shadow.png";
@@ -50,10 +53,37 @@ function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lng: number
   return null;
 }
 
-// Custom marker icon for current location (blue dot)
+/** ปุ่มกลมลอยมุมขวาบน — เหนือ control ของ Leaflet (z 1000) */
+const LocateButton = styled.button`
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1000;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: ${color.surface};
+  color: ${color.primary};
+  box-shadow: ${shadow.raised};
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: ${color.primaryTint};
+  }
+  &:focus-visible {
+    outline: 3px solid ${color.primary};
+    outline-offset: 2px;
+  }
+`;
+
+// จุดน้ำเงินของตำแหน่งปัจจุบัน (สีแบรนด์)
 const currentLocationIcon = L.divIcon({
   className: 'current-location-marker',
-  html: '<div style="width: 20px; height: 20px; background: #4285F4; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 0 3px #4285F4; box-sizing: border-box;"></div>',
+  html: `<div style="width: 20px; height: 20px; background: ${color.primary}; border: 3px solid ${color.onPrimary}; border-radius: 50%; box-shadow: 0 0 0 4px rgba(0,0,255,0.25); box-sizing: border-box;"></div>`,
   iconSize: [20, 20],
   iconAnchor: [10, 10],
   popupAnchor: [0, -10],
@@ -72,7 +102,7 @@ const FoodMap: React.FC<FoodMapProps> = ({ places, selectedPlaceId, currentLocat
         ref={mapRef}
         center={initialCenter}
         zoom={13}
-        style={{ width: "100%", height: "100%", minHeight: 480, cursor: onMapClick ? "crosshair" : "grab" }}
+        style={{ width: "100%", height: "100%", minHeight: 320, cursor: onMapClick ? "crosshair" : "grab" }}
       >
         <TileLayer
           attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
@@ -92,56 +122,23 @@ const FoodMap: React.FC<FoodMapProps> = ({ places, selectedPlaceId, currentLocat
             <Popup>
               <b>{place.name}</b><br />
               {"⭐".repeat(Math.round(place.rating))} {place.rating}/5<br />
-              <span style={{ fontStyle: "italic", color: "#666" }}>{place.review}</span>
+              <span style={{ fontStyle: "italic", color: color.muted }}>{place.review}</span>
             </Popup>
           </Marker>
         ))}
         <FlyToSelected place={selectedPlace} />
         {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
       </MapContainer>
-      {/* Locate button overlay (outside MapContainer) */}
+      {/* ปุ่มกลับไปตำแหน่งปัจจุบัน (อยู่นอก MapContainer) */}
       {currentLocation && (
-        <div
-          style={{
-            position: "absolute",
-            top: "16px",
-            right: "16px",
-            zIndex: 400,
-            background: "white",
-            border: "2px solid #ccc",
-            borderRadius: "4px",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-          }}
+        <LocateButton
+          type="button"
+          aria-label="ไปที่ตำแหน่งปัจจุบัน"
+          title="ตำแหน่งปัจจุบัน"
+          onClick={() => mapRef.current?.flyTo([currentLocation.lat, currentLocation.lng], 16, { duration: 0.8 })}
         >
-          <button
-            onClick={() => {
-              if (mapRef.current) {
-                mapRef.current.flyTo([currentLocation.lat, currentLocation.lng], 16, { duration: 0.8 });
-              }
-            }}
-            style={{
-              width: "44px",
-              height: "44px",
-              border: "none",
-              background: "white",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "24px",
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = "#f5f5f5";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = "white";
-            }}
-            title="ตำแหน่งปัจจุบัน"
-          >
-            <img src={IconMarkLocation} alt="mark-location"/>
-          </button>
-        </div>
+          <IconLocate size={22} />
+        </LocateButton>
       )}
     </div>
   );

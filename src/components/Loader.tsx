@@ -4,12 +4,31 @@ import styled, { keyframes } from "styled-components";
 import IconPunchLeft from "../assets/punch-left-blue.png";
 import IconPunchRight from "../assets/punch-right-red.png";
 
-// import { LineWave } from "react-loader-spinner";
-
-
-
+import { color, glass, radius, shadow } from "../styles/theme";
 
 import { LoaderContext } from "./loaderContext";
+
+/** พื้นหลังมืดจางๆ คลุมทั้งจอ + การ์ดกระจกตรงกลางที่หมัดสองข้างชนกัน */
+const Backdrop = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: grid;
+    place-items: center;
+    background: ${color.scrim};
+`;
+
+const Card = styled.div`
+    position: relative;
+    width: min(320px, 86vw);
+    height: 200px;
+    border-radius: ${radius.xl};
+    background: ${glass.bgStrong};
+    border: 1px solid ${glass.border};
+    -webkit-backdrop-filter: ${glass.blur};
+    backdrop-filter: ${glass.blur};
+    box-shadow: ${shadow.raised};
+`;
 
 const punchLeftAnim = keyframes`
   0% { transform: translateX(0); }
@@ -21,7 +40,8 @@ const punchLeftAnim = keyframes`
 
 const PunchLeft = styled.img`
     position: absolute;
-    left: 20%;
+    left: 22%;
+    top: 60px;
     z-index: 2;
     animation: ${punchLeftAnim} 1.8s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 `;
@@ -37,7 +57,8 @@ const punchRightAnim = keyframes`
 
 const PunchRight = styled.img`
     position: absolute;
-    right: 20%;
+    right: 22%;
+    top: 60px;
     z-index: 2;
     animation: ${punchRightAnim} 1.8s cubic-bezier(0.77, 0, 0.175, 1) infinite;
 `;
@@ -53,33 +74,13 @@ export const LoaderProvider = ({ children }: { children: ReactNode }) => {
         <LoaderContext.Provider value={{ showLoader, hideLoader }}>
             {children}
             {visible && (
-                <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-black bg-opacity-30 z-50">
-                    {/* <LineWave
-                        visible={true}
-                        height="240"
-                        width="240"
-                        color="#4fa94d"
-                        ariaLabel="line-wave-loading"
-                        wrapperStyle={{}}
-                        wrapperClass=""
-                        firstLineColor="#0000FF"
-                        middleLineColor="#CACAFB"
-                        lastLineColor="#FF1493"
-                    /> */}
-                    <div
-                        style={{
-                            width: 350,
-                            height: 250,
-                            position: "relative",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                        }}
-                    >
-                        <PunchLeft src={IconPunchLeft} alt="loader-punch-left" style={{ width: 90, height: 90 }} />
-                        <PunchRight src={IconPunchRight} alt="loader-punch-right" style={{ width: 90, height: 90 }} />
-                    </div>
-                </div>
+                <Backdrop role="status" aria-live="polite">
+                    <Card>
+                        <PunchLeft src={IconPunchLeft} alt="" style={{ width: 80, height: 80 }} />
+                        <PunchRight src={IconPunchRight} alt="" style={{ width: 80, height: 80 }} />
+                        <span className="sr-only">กำลังโหลด</span>
+                    </Card>
+                </Backdrop>
             )}
         </LoaderContext.Provider>
     );

@@ -17,6 +17,7 @@ import { formatDateTime } from "../../../helpers/formatDate";
 import styled from "styled-components";
 import { useHan } from "../context/hanContext";
 import { useNavigate } from "react-router-dom";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
 
 const RowActions = styled.div`
     display: flex;
@@ -168,8 +169,8 @@ export const MudmueHanHistory = () => {
                 </HanTotalLine>
             )}
 
-            <dialog id={OVERWRITE_ID} className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id={OVERWRITE_ID}>
+                <DialogBox>
                     <ModalBox>
                         <h3>เปิดบิลนี้ทับของที่กรอกค้างไว้?</h3>
                         <span>
@@ -205,11 +206,11 @@ export const MudmueHanHistory = () => {
                             </ChokButton>
                         </ModalActions>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
 
-            <dialog id={CONFIRM_ID} className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id={CONFIRM_ID}>
+                <DialogBox>
                     <ModalBox>
                         <h3>ลบบิลนี้?</h3>
                         <span>
@@ -231,8 +232,8 @@ export const MudmueHanHistory = () => {
                             </ChokButton>
                         </ModalActions>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
         </HanStack>
     );
 };

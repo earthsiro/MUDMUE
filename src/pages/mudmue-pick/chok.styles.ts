@@ -1,6 +1,7 @@
 import styled, { css } from "styled-components";
 
 import { breakpoints } from "../../styles/breakpoints";
+import { cardSurface, color, glass, radius, shadow } from "../../styles/theme";
 
 /**
  * Design tokens + primitives for MUDMUE Chok (route `/chok`).
@@ -12,40 +13,18 @@ import { breakpoints } from "../../styles/breakpoints";
  * headers, rules and secondary buttons while brand pink — the destructive
  * colour — was on the page's main action.
  *
- * Scoped to this page. `MudmueButton` and the daisyUI classes stay untouched
- * because Chim and the Story Book still use them.
+ * The colour values now live in `styles/theme.ts` (site-wide tokens); `chok`
+ * keeps its name so every existing import keeps working.
  */
 export const chok = {
-    /* --- action roles ------------------------------------------------ */
-    /** Main action + the one accent. Nothing decorative may use it. */
-    primary: "#0000ff",
-    primaryHover: "#1a1aff",
-    primaryActive: "#0000cc",
-    primaryTint: "#e9e9ff",
-    primaryTintStrong: "#d5d5ff",
-    /** Destructive only: delete profile, remove player. */
-    danger: "#ff1493",
-    /** Pink is too light to read as text on white; this is its ink pair. */
-    dangerInk: "#c00d70",
-    dangerTint: "#fdeaf3",
+    /* --- action roles + neutral ramp: มาจาก token กลางของทั้งเว็บ ------ */
+    /* primary = main action + the one accent (nothing decorative may use it);
+       danger = destructive only (delete profile, remove player). */
+    ...color,
 
     /* --- team identity (data colours, never actions) ------------------ */
     teamRed: "#d81f4a",
     teamBlue: "#0000ff",
-
-    /* --- neutral ramp: structure, labels, meta ----------------------- */
-    ink: "#1e1e28",
-    inkSoft: "#3a3849",
-    muted: "#6f6d7d",
-    subtle: "#8c8a99",
-    line: "#e2e0ea",
-    lineSoft: "#f0eef5",
-    surface: "#ffffff",
-    surfaceAlt: "#fbfbfd",
-    hover: "#f4f4f8",
-    pressed: "#eceaf2",
-    disabledBg: "#f1f0f5",
-    disabledInk: "#a9a7ba",
 
     /* --- court motif -------------------------------------------------- */
     /** The name plates are drawn as the two halves of a badminton court: a
@@ -142,9 +121,8 @@ export const ChokPlayerName = styled.div`
 
 export const ChokCard = styled.div`
     width: 100%;
-    background: ${chok.surface};
-    border: 1px solid ${chok.line};
-    border-radius: 12px;
+    ${cardSurface}
+    border-radius: ${radius.lg};
     padding: 20px;
 
     @media (max-width: ${breakpoints.mobile}px) {
@@ -192,7 +170,7 @@ export const ChokButton = styled.button<{ $tone?: "primary" | "neutral" | "dange
         css`
             background: ${chok.primary};
             border-color: ${chok.primary};
-            color: #ffffff;
+            color: ${color.onPrimary};
 
             &:hover:not(:disabled) {
                 background: ${chok.primaryHover};
@@ -207,7 +185,7 @@ export const ChokButton = styled.button<{ $tone?: "primary" | "neutral" | "dange
     ${({ $tone = "neutral" }) =>
         $tone === "neutral" &&
         css`
-            border-color: #c9c9d6;
+            border-color: ${color.lineStrong};
 
             &:hover:not(:disabled) {
                 border-color: ${chok.ink};
@@ -229,7 +207,7 @@ export const ChokButton = styled.button<{ $tone?: "primary" | "neutral" | "dange
                 background: ${chok.dangerTint};
             }
             &:active:not(:disabled) {
-                background: #fbd9e9;
+                background: ${color.dangerTintStrong};
                 transform: translateY(1px);
             }
         `}
@@ -271,7 +249,7 @@ export const ChokIconButton = styled.button<{ $tone?: "neutral" | "danger" | "pr
         border-color: ${({ $tone }) => ($tone === "danger" ? chok.danger : chok.primary)};
     }
     &:active:not(:disabled) {
-        background: ${({ $tone }) => ($tone === "danger" ? "#fbd9e9" : chok.primaryTintStrong)};
+        background: ${({ $tone }) => ($tone === "danger" ? color.dangerTintStrong : chok.primaryTintStrong)};
         transform: translateY(1px);
     }
 
@@ -317,14 +295,14 @@ export const ChokResultBadge = styled.span<{ $result: ChokResult }>`
         if ($result === "win") {
             return css`
                 background: ${chok.ink};
-                color: #ffffff;
+                color: ${color.onPrimary};
             `;
         }
         if ($result === "draw") {
             return css`
                 background: ${chok.surface};
                 color: ${chok.muted};
-                border: 1px solid #d5d3de;
+                border: 1px solid ${color.lineStrong};
             `;
         }
         return css`
@@ -417,13 +395,13 @@ export const ChokSegment = styled.label<{ $active: boolean }>`
     white-space: nowrap;
     border-radius: 7px;
     background: ${({ $active }) => ($active ? chok.primary : "transparent")};
-    color: ${({ $active }) => ($active ? "#ffffff" : chok.muted)};
+    color: ${({ $active }) => ($active ? color.onPrimary : chok.muted)};
     box-shadow: ${({ $active }) => ($active ? "0 1px 2px rgba(0, 0, 60, 0.28)" : "none")};
     transition: background 0.15s ease, color 0.15s ease;
 
     &:hover {
-        background: ${({ $active }) => ($active ? chok.primaryHover : "rgba(255, 255, 255, 0.7)")};
-        color: ${({ $active }) => ($active ? "#ffffff" : chok.ink)};
+        background: ${({ $active }) => ($active ? chok.primaryHover : glass.hover)};
+        color: ${({ $active }) => ($active ? color.onPrimary : chok.ink)};
     }
 
     input {
@@ -488,8 +466,8 @@ export const ChokCheckRow = styled.label`
         width: 10px;
         height: 6px;
         margin-top: -2px;
-        border-left: 2.5px solid #ffffff;
-        border-bottom: 2.5px solid #ffffff;
+        border-left: 2.5px solid ${color.onPrimary};
+        border-bottom: 2.5px solid ${color.onPrimary};
         transform: rotate(-45deg) scale(0);
         transition: transform 0.12s ease;
     }
@@ -531,7 +509,7 @@ const controlBase = css`
     font-size: 14px;
     color: ${chok.ink};
     background: ${chok.surface};
-    border: 1px solid #c9c9d6;
+    border: 1px solid ${color.lineStrong};
     border-radius: 8px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -541,7 +519,7 @@ const controlBase = css`
     &:focus-visible {
         outline: none;
         border-color: ${chok.primary};
-        box-shadow: 0 0 0 3px rgba(0, 0, 255, 0.18);
+        box-shadow: ${shadow.focus};
     }
     &:disabled {
         background: ${chok.disabledBg};
@@ -576,9 +554,8 @@ export const ChokSelect = styled.select`
 export const ChokTableWrap = styled.div`
     width: 100%;
     overflow-x: auto;
-    background: ${chok.surface};
-    border: 1px solid ${chok.line};
-    border-radius: 12px;
+    ${cardSurface}
+    border-radius: ${radius.lg};
 `;
 
 export const ChokTable = styled.table`

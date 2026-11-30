@@ -1,19 +1,12 @@
 import { BANNED_LIST_MODAL_ID, closeBannedListModal } from "./bannedListModalControls";
 import { PHASE_LABELS, getPlayerName } from "../../../helpers/wwDraftEngine";
-import { WWButton, wwTheme } from "../ww-draft.styles";
+import { WWButton, wwTheme, WWDialog, WWDialogBody, WWDialogClose } from "../ww-draft.styles";
 
 import { CharacterTile } from "./CharacterTile";
 import type { DraftPhase } from "../../../types/wwDraft";
 import styled from "styled-components";
 import { useDraft } from "../context/draftContext";
-
-const Sheet = styled.div`
-    background: ${wwTheme.surface};
-    color: ${wwTheme.text};
-    font-family: ${wwTheme.fontBody};
-    border: 2px solid ${wwTheme.line};
-    border-radius: ${wwTheme.radiusLg};
-`;
+import { closeOnBackdrop } from "../../../components/dialogUtils";
 
 const Group = styled.div`
     margin-bottom: 18px;
@@ -86,11 +79,11 @@ export const BannedListModal = () => {
             : [];
 
     return (
-        <dialog id={BANNED_LIST_MODAL_ID} className="modal">
-            <Sheet className="modal-box w-11/12 max-w-3xl">
-                <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" onClick={close}>
+        <WWDialog id={BANNED_LIST_MODAL_ID} $width="768px" onClick={closeOnBackdrop}>
+            <WWDialogBody>
+                <WWDialogClose type="button" aria-label="ปิด" onClick={close}>
                     ✕
-                </button>
+                </WWDialogClose>
                 <h3 className="font-bold text-[20px] mb-4">Banned List</h3>
 
                 {!match ? (
@@ -126,10 +119,7 @@ export const BannedListModal = () => {
                         ปิด
                     </WWButton>
                 </div>
-            </Sheet>
-            <form method="dialog" className="modal-backdrop">
-                <button>close</button>
-            </form>
-        </dialog>
+            </WWDialogBody>
+        </WWDialog>
     );
 };

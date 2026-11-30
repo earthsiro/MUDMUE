@@ -14,7 +14,7 @@ import {
     upsertBoss,
     upsertCharacter,
 } from "../../../services/wwDraftService";
-import { WWButton, WWEmpty, WWPanel, WWPanelTitle, WWSurface, wwTheme } from "../ww-draft.styles";
+import { WWButton, WWEmpty, WWPanel, WWPanelTitle, WWSurface, wwTheme, WWDialog, WWDialogBody, WWDialogClose } from "../ww-draft.styles";
 import type { FormEvent } from "react";
 import type { WWBoss, WWCharacter } from "../../../types/wwDraft";
 import { useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { CharacterTile } from "../components/CharacterTile";
 import { buildMockBosses, buildMockCharacters } from "../../../services/wwDraftMockData";
 import styled from "styled-components";
 import { useDraft } from "../context/draftContext";
+import { closeOnBackdrop } from "../../../components/dialogUtils";
 
 const CHAR_MODAL = "ww_character_modal";
 const BOSS_MODAL = "ww_boss_modal";
@@ -77,14 +78,6 @@ const MiniActions = styled.div`
     button:hover {
         filter: brightness(1.3);
     }
-`;
-
-const Sheet = styled.div`
-    background: ${wwTheme.surface};
-    color: ${wwTheme.text};
-    font-family: ${wwTheme.fontBody};
-    border: 2px solid ${wwTheme.line};
-    border-radius: ${wwTheme.radiusLg};
 `;
 
 const Field = styled.label`
@@ -338,14 +331,11 @@ export const WWPoolManager = () => {
             </Columns>
 
             {/* Character add/edit */}
-            <dialog id={CHAR_MODAL} className="modal">
-                <Sheet className="modal-box w-11/12 max-w-lg">
-                    <button
-                        className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                        onClick={() => closeModal(CHAR_MODAL)}
-                    >
-                        ✕
-                    </button>
+            <WWDialog id={CHAR_MODAL} $width="512px" onClick={closeOnBackdrop}>
+                <WWDialogBody>
+                    <WWDialogClose type="button" aria-label="ปิด" onClick={() => closeModal(CHAR_MODAL)}>
+                    ✕
+                </WWDialogClose>
                     <h3 className="font-bold text-[20px] mb-4">{charForm.id ? "แก้ไขตัวละคร" : "เพิ่มตัวละคร"}</h3>
                     <form onSubmit={saveCharacterForm} className="flex flex-col gap-3">
                         <Field>
@@ -431,21 +421,15 @@ export const WWPoolManager = () => {
                             </div>
                         </div>
                     </form>
-                </Sheet>
-                <form method="dialog" className="modal-backdrop">
-                    <button>close</button>
-                </form>
-            </dialog>
+                </WWDialogBody>
+            </WWDialog>
 
             {/* Boss add/edit */}
-            <dialog id={BOSS_MODAL} className="modal">
-                <Sheet className="modal-box w-11/12 max-w-md">
-                    <button
-                        className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                        onClick={() => closeModal(BOSS_MODAL)}
-                    >
-                        ✕
-                    </button>
+            <WWDialog id={BOSS_MODAL} $width="448px" onClick={closeOnBackdrop}>
+                <WWDialogBody>
+                    <WWDialogClose type="button" aria-label="ปิด" onClick={() => closeModal(BOSS_MODAL)}>
+                    ✕
+                </WWDialogClose>
                     <h3 className="font-bold text-[20px] mb-4">{bossForm.id ? "แก้ไขบอส" : "เพิ่มบอส"}</h3>
                     <form onSubmit={saveBossForm} className="flex flex-col gap-3">
                         <Field>
@@ -495,11 +479,8 @@ export const WWPoolManager = () => {
                             </div>
                         </div>
                     </form>
-                </Sheet>
-                <form method="dialog" className="modal-backdrop">
-                    <button>close</button>
-                </form>
-            </dialog>
+                </WWDialogBody>
+            </WWDialog>
         </WWSurface>
     );
 };

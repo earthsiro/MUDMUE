@@ -2,6 +2,7 @@ import styled, { css } from "styled-components";
 
 import { breakpoints } from "../../styles/breakpoints";
 import { chok } from "../mudmue-pick/chok.styles";
+import { cardSurface, color, radius, shadow } from "../../styles/theme";
 
 /**
  * Primitives ของ MUDMUE Han (route `/han`)
@@ -25,9 +26,9 @@ export { chok } from "../mudmue-pick/chok.styles";
  * (น้ำเงิน) หรือสีลบ (ชมพู) ของเว็บ
  */
 export const han = {
-    warnBg: "#fff8e6",
-    warnLine: "#f0d089",
-    warnInk: "#7a5a10",
+    warnBg: color.warnBg,
+    warnLine: color.warnLine,
+    warnInk: color.warnInk,
 
     /* --- ตัวสนามในการ์ดคอร์ท ------------------------------------------ */
     courtSurface: "#1f7350",
@@ -64,9 +65,8 @@ export const HanStack = styled.div<{ $gap?: number }>`
 /** กล่องหนึ่ง section ของหน้าคำนวณ (ค่าคอร์ท / ค่าลูก / คน / สรุป) */
 export const HanSection = styled.section`
     width: 100%;
-    background: ${chok.surface};
-    border: 1px solid ${chok.line};
-    border-radius: 12px;
+    ${cardSurface}
+    border-radius: ${radius.lg};
     padding: 18px 20px 20px;
     display: flex;
     flex-direction: column;
@@ -232,7 +232,7 @@ export const HanUnitField = styled.div<{ $width?: string; $invalid?: boolean }>`
     padding: 0 12px;
     border-radius: 8px;
     background: ${chok.surface};
-    border: 1px solid ${({ $invalid }) => ($invalid ? chok.danger : "#c9c9d6")};
+    border: 1px solid ${({ $invalid }) => ($invalid ? chok.danger : color.lineStrong)};
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
@@ -240,7 +240,7 @@ export const HanUnitField = styled.div<{ $width?: string; $invalid?: boolean }>`
     }
     &:focus-within {
         border-color: ${chok.primary};
-        box-shadow: 0 0 0 3px rgba(0, 0, 255, 0.18);
+        box-shadow: ${shadow.focus};
     }
 
     input {
@@ -299,15 +299,15 @@ export const HanStepButton = styled.button<{
     line-height: 1;
     cursor: pointer;
     border-radius: ${({ $shape }) => ($shape === "circle" ? "999px" : "8px")};
-    border: 1px solid ${({ $tone }) => ($tone === "filled" ? chok.primary : "#c9c9d6")};
+    border: 1px solid ${({ $tone }) => ($tone === "filled" ? chok.primary : color.lineStrong)};
     background: ${({ $tone }) => ($tone === "filled" ? chok.primary : chok.surface)};
-    color: ${({ $tone }) => ($tone === "filled" ? "#ffffff" : chok.ink)};
+    color: ${({ $tone }) => ($tone === "filled" ? color.onPrimary : chok.ink)};
     transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
 
     &:hover:not(:disabled) {
         border-color: ${chok.primary};
         background: ${({ $tone }) => ($tone === "filled" ? chok.primaryHover : chok.primaryTint)};
-        color: ${({ $tone }) => ($tone === "filled" ? "#ffffff" : chok.primary)};
+        color: ${({ $tone }) => ($tone === "filled" ? color.onPrimary : chok.primary)};
     }
     &:active:not(:disabled) {
         transform: translateY(1px);
@@ -330,7 +330,7 @@ export const HanStepButton = styled.button<{
             border: 8px solid transparent;
             background-clip: padding-box;
             font-size: 15px;
-            box-shadow: ${$tone === "filled" ? "none" : `inset 0 0 0 1px #c9c9d6`};
+            box-shadow: ${$tone === "filled" ? "none" : `inset 0 0 0 1px ${color.lineStrong}`};
 
             &:hover:not(:disabled) {
                 box-shadow: ${$tone === "filled" ? "none" : `inset 0 0 0 1px ${chok.primary}`};
@@ -379,7 +379,7 @@ export const HanUnderlineField = styled.div<{ $width?: string }>`
         font-variant-numeric: tabular-nums;
         background: transparent;
         border: none;
-        border-bottom: 1px solid #c9c9d6;
+        border-bottom: 1px solid ${color.lineStrong};
         border-radius: 0;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -467,7 +467,7 @@ export const HanPersonToggle = styled.button<{ $selected: boolean }>`
     font-weight: ${({ $selected }) => ($selected ? 600 : 500)};
     cursor: pointer;
     border-radius: 999px;
-    border: 1px solid ${({ $selected }) => ($selected ? chok.primary : "#c9c9d6")};
+    border: 1px solid ${({ $selected }) => ($selected ? chok.primary : color.lineStrong)};
     background: ${({ $selected }) => ($selected ? chok.primaryTint : chok.surface)};
     color: ${({ $selected }) => ($selected ? chok.primary : chok.inkSoft)};
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;

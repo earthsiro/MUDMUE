@@ -14,6 +14,7 @@ import { breakpoints } from "../../../styles/breakpoints";
 import styled from "styled-components";
 import { useDraftNumber } from "./useDraftNumber";
 import { useHan } from "../context/hanContext";
+import { shadow } from "../../../styles/theme";
 
 /** การ์ดใบเล็กเรียงต่อกัน หน้าตาชุดเดียวกับการ์ดป้ายราคา ชม. ที่อยู่ข้างบนในหน้าเดียวกัน */
 const Deck = styled.div`
@@ -65,7 +66,7 @@ const NameInput = styled.input`
         outline: none;
         background: ${chok.surface};
         border-color: ${chok.primary};
-        box-shadow: 0 0 0 3px rgba(0, 0, 255, 0.18);
+        box-shadow: ${shadow.focus};
     }
     &::placeholder {
         color: ${chok.subtle};
@@ -161,6 +162,8 @@ const UsedValue = styled.input`
     &:focus-visible {
         outline: none;
         border-bottom-color: ${chok.primary};
+        /* เส้นใต้ 1px บางเกินจะเห็นว่าโฟกัสอยู่ — หนาเป็น 2px เหมือนช่องอื่นของ Han */
+        box-shadow: 0 1px 0 0 ${chok.primary};
     }
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {

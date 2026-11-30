@@ -25,13 +25,24 @@ mudmue-web/
 │   │   ├── Loader.tsx                # ตัวโหลดเต็มจอ (LoaderProvider)
 │   │   ├── loaderContext.ts          # context + useLoader hook ของ Loader
 │   │   ├── MudmueButton.tsx
+│   │   ├── MudmueInput.tsx
+│   │   ├── PageHeader.tsx            # breadcrumb + หัวข้อ + คำอธิบาย ของทุกแอป
+│   │   ├── Sheet.tsx                 # หน้าต่าง <dialog> กลาง: Sheet (คุมด้วย state) + DialogFrame/DialogBox (คุมด้วย showModal) · มือถือเป็น bottom sheet
+│   │   ├── dialogUtils.ts            # closeOnBackdrop — แตะพื้นหลังแล้วปิดหน้าต่าง
+│   │   ├── Toast.tsx                 # แจ้งเตือนสั้น ๆ ลอยกลางบนจอ
+│   │   ├── appIcons.tsx              # ไอคอนเส้น SVG ที่ใช้ทั้งเว็บ
 │   │   └── ...
 │   │
+│   ├── styles/
+│   │   ├── theme.ts                  # design tokens ทั้งเว็บ (สี/มุมโค้ง/เงา/กระจก/ความกว้าง) — แก้สีที่นี่ที่เดียว
+│   │   └── breakpoints.ts            # mobile 600 · tablet 900 + media query
+│   │
 │   ├── configs/
-│   │   └── router.tsx                # React Router config (createBrowserRouter)
+│   │   ├── router.tsx                # React Router config (createBrowserRouter)
+│   │   └── appMenu.tsx               # รายชื่อแอป (ชื่อ/คำอธิบาย/ไอคอน/สี) — ใช้ทั้งหน้าแรกและเมนู navbar
 │   │
 │   ├── pages/
-│   │   ├── MainLayout.tsx            # Root layout (Navbar + Outlet)
+│   │   ├── MainLayout.tsx            # Root layout: navbar กระจกลอย + แผงเมนูมือถือ + พื้นม่วงวงเบลอ + Outlet
 │   │   ├── home/
 │   │   │   └── HomePage.tsx          # Landing page (hub)
 │   │   │
@@ -57,7 +68,8 @@ mudmue-web/
 │   │   │
 │   │   ├── mudmue-chim/              # 🗺️ App 2 - แผนที่ + รีวิวร้านอาหาร (Leaflet)
 │   │   │   ├── MudmueChimPage.tsx
-│   │   │   └── components/           # FoodMap, Sidebar, mockPlace
+│   │   │   ├── chim.styles.tsx       # ช่องกรอก, ชิป, ดาวคะแนน
+│   │   │   └── components/           # FoodMap, Sidebar, PlaceForm (ฟอร์มเพิ่ม/แก้ไขร้าน), mockPlace
 │   │   │
 │   │   ├── mudmue-han/               # 🧮 App 3 - หารค่าคอร์ท/ค่าลูกแบด
 │   │   │   ├── MudmueHanPage.tsx     # Layout + Tab menu (คำนวณ/ประวัติ/ตั้งค่า)
@@ -149,7 +161,7 @@ mudmue-web/
 │
 ├── index.html
 ├── vite.config.ts
-├── tailwind.config.ts
+├── tailwind.config.js
 ├── tsconfig.json
 ├── package.json
 └── PROJECT_STRUCTURE.md
@@ -280,7 +292,7 @@ mudmue_jim_settings | mudmue_jim_bests | mudmue_jim_piano_settings
 |-------|-----------|
 | Framework | React 18 + Vite |
 | Routing | React Router v6 |
-| Styling | Tailwind CSS + DaisyUI + styled-components |
+| Styling | styled-components + design tokens (`src/styles/theme.ts`) · Tailwind CSS (utility class บางจุด เหลือใช้ใน WuWa เป็นหลัก) · เลิกใช้ DaisyUI แล้ว |
 | Animation | Framer Motion |
 | Storage | localStorage (Phase 1) |
 | Excel | SheetJS (`xlsx`) — import/export พูล WuWa MudMue |

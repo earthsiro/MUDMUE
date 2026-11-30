@@ -35,6 +35,7 @@ import { createMatchAsync } from "../../../services/matchService";
 import { spinRoundsWithCarryOver } from "../../../helpers/spinHelp";
 import styled from "styled-components";
 import { useLoader } from "../../../components/loaderContext";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
 
 const Wrap = styled.div`
     width: 100%;
@@ -699,11 +700,8 @@ export const MudmueMatchmaker = () => {
             </Panel>
 
             {/* ---------- ผลการสุ่ม ---------- */}
-            <dialog ref={resultModalRef} className="modal">
-                <div
-                    className={`modal-box w-11/12 max-w-3xl ${isShowResultModal ? "animate-fade-in" : ""}`}
-                    style={{ background: chok.surface }}
-                >
+            <DialogFrame ref={resultModalRef} $width="xl">
+                <DialogBox className={isShowResultModal ? "animate-fade-in" : ""}>
                     <ModalBox>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <ModalHeading>ผลการสุ่ม</ModalHeading>
@@ -771,12 +769,12 @@ export const MudmueMatchmaker = () => {
                         </ModalActions>
                         <ChokCaption>ยืนยันแล้วแมตช์จะไปโผล่ที่หน้า Dashboard</ChokCaption>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
 
             {/* ---------- เลือกผู้เล่นจาก Profile ---------- */}
-            <dialog ref={profilePickerRef} className="modal">
-                <div className="modal-box w-11/12 max-w-2xl" style={{ background: chok.surface }}>
+            <DialogFrame ref={profilePickerRef} $width="lg">
+                <DialogBox>
                     <ModalBox>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <ModalHeading>เลือกผู้เล่นจาก Profile</ModalHeading>
@@ -872,8 +870,8 @@ export const MudmueMatchmaker = () => {
                             </ChokButton>
                         </ModalActions>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
         </Wrap>
     );
 };

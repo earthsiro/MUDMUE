@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { StoredMidi } from "../../../types/piano";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
+import { color } from "../../../styles/theme";
 
 /**
  * แท็บ "เปียโน" — เลือกเพลงฝึก (เพลงตัวอย่าง + ไฟล์ .mid ที่นำเข้า)
@@ -70,7 +71,7 @@ const Status = styled.p<{ $ok: boolean }>`
     margin: 0;
     font-size: 14px;
     font-weight: 600;
-    color: ${({ $ok }) => ($ok ? "#13804b" : chok.muted)};
+    color: ${({ $ok }) => ($ok ? color.success : chok.muted)};
 `;
 
 const ErrorLine = styled.p`

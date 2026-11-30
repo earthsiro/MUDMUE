@@ -61,7 +61,7 @@ scripts/        # เครื่องมือจูนตัวสร้า�
 
 ## Tech Stack
 
-React 18 · TypeScript · Vite · React Router · TailwindCSS + DaisyUI · styled-components · Framer Motion · Leaflet ·
+React 18 · TypeScript · Vite · React Router · styled-components · TailwindCSS · Framer Motion · Leaflet ·
 SheetJS · Vitest · ESLint — และฝั่ง beat-server: Python · yt-dlp · Demucs/PyTorch (ตัวเลือก)
 
 ## Contact

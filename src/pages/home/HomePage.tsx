@@ -1,253 +1,149 @@
-import styled, { keyframes } from "styled-components";
+import { color, glass, radius, shadow } from "../../styles/theme";
 
+import { APP_MENU } from "../../configs/appMenu";
+import { Link } from "react-router-dom";
+import { media } from "../../styles/breakpoints";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import styled from "styled-components";
 
-const gradientShift = keyframes`
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+/**
+ * หน้าแรก — ทิศทาง B · การ์ดโปร่งแสง
+ * พื้นม่วงอ่อน + วงเบลอมาจาก MainLayout · หน้านี้วาดแค่หัวข้อกับการ์ดแอป (กระจกฝ้า)
+ * grid: 3 คอลัมน์บนจอคอม → 2 บนแท็บเล็ต → 1 บนมือถือ (auto-fill ตามความกว้างการ์ดขั้นต่ำ)
+ */
+
+const Page = styled.div`
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+
+    ${media.mobile} {
+        padding: 28px 14px 48px;
+    }
 `;
 
-const Background = styled.div`
-    height: 100%;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(-45deg, rgba(251, 194, 235, 0.3), rgba(166, 193, 238, 0.3), rgba(251, 194, 235, 0.3));
-    background-size: 200% 200%;
-    animation: ${gradientShift} 8s ease infinite;
+const Hero = styled(motion.div)`
+    text-align: center;
+    margin-bottom: 44px;
+
+    ${media.mobile} {
+        margin-bottom: 28px;
+    }
 `;
 
-/* Giant "MM" that slides in and sits behind the content — full-screen scale */
-const GhostLayer = styled.div`
-    position: absolute;
-    bottom: -120px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    z-index: 0;
-    pointer-events: none;
-`;
-
-const LogoText = styled(motion.div)`
-    font-size: 64rem;
-    line-height: 0.8;
-    font-weight: bold;
-    color: white;
-    opacity: 0.4;
-`;
-
-const CenterContent = styled(motion.div)`
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2.5rem;
-    padding: 0 20px;
-    width: 100%;
-`;
-
-const Tagline = styled.p`
-    font-size: clamp(2rem, 6vw, 2.75rem);
+const Title = styled.h1`
+    margin: 0 0 12px;
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 1.2;
     font-weight: 700;
-    color: #3a3a52;
-    margin: 0;
+    color: ${color.ink};
 `;
 
-const CardGrid = styled.div`
+const Lead = styled.p`
+    margin: 0 auto;
+    max-width: 520px;
+    font-size: clamp(15px, 2.4vw, 17px);
+    color: ${color.muted};
+`;
+
+const Grid = styled.div`
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-    width: 100%;
-    max-width: 900px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
 
-    @media (max-width: 900px) {
-        grid-template-columns: repeat(2, 1fr);
-        max-width: 520px;
-    }
-    @media (max-width: 720px) {
-        grid-template-columns: 1fr;
-        max-width: 340px;
+    ${media.mobile} {
+        gap: 12px;
     }
 `;
 
-const AppCard = styled(motion.button)<{ accent: string }>`
-    text-align: left;
-    cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 16px;
-    padding: 18px;
-    background: rgba(255, 255, 255, 0.72);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+/** ยกการ์ดตอน hover ผ่าน whileHover — framer เขียน transform ลง style เอง ถ้าใส่ใน CSS จะโดนทับ */
+const Card = styled(motion.create(Link))`
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 8px 22px -14px rgba(40, 40, 90, 0.4);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    align-items: center;
+    gap: 16px;
+    min-height: 96px;
+    padding: 22px;
+    border-radius: 24px;
+    background: ${glass.bg};
+    border: 1px solid ${glass.border};
+    -webkit-backdrop-filter: ${glass.blur};
+    backdrop-filter: ${glass.blur};
+    box-shadow: ${shadow.card};
+    text-decoration: none;
+    color: ${color.ink};
+    transition: box-shadow 0.18s ease, background 0.18s ease;
 
     &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 14px 30px -14px rgba(40, 40, 90, 0.45);
-        border-color: ${({ accent }) => accent};
+        background: ${glass.bgStrong};
+        box-shadow: ${shadow.raised};
     }
     &:focus-visible {
-        outline: 3px solid ${({ accent }) => accent};
-        outline-offset: 2px;
+        outline: 3px solid ${color.primary};
+        outline-offset: 3px;
+    }
+
+    ${media.mobile} {
+        padding: 16px;
+        border-radius: ${radius.lg};
+        min-height: 80px;
     }
 `;
 
-const CardIcon = styled.div<{ accent: string }>`
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
+const IconCircle = styled.span<{ $bg: string; $ink: string }>`
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 24px;
-    background: ${({ accent }) => `color-mix(in srgb, ${accent} 14%, #ffffff)`};
-    border: 1px solid ${({ accent }) => `color-mix(in srgb, ${accent} 30%, transparent)`};
+    background: ${({ $bg }) => $bg};
+    color: ${({ $ink }) => $ink};
+    box-shadow: ${shadow.hairline};
 `;
 
-const CardTitle = styled.h4`
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    color: #1e1e28;
+const Text = styled.span`
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 `;
 
-const CardDesc = styled.p`
-    margin: 0;
-    font-size: 13px;
-    color: #6b6b7b;
+const CardTitle = styled.span`
+    font-size: 18px;
+    font-weight: 600;
 `;
 
-const CardGo = styled.span<{ accent: string }>`
-    margin-top: auto;
-    padding-top: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: ${({ accent }) => accent};
+const CardDesc = styled.span`
+    font-size: 14px;
+    color: ${color.muted};
 `;
 
-interface AppMenuItem {
-    id: number;
-    icon: string;
-    title: string;
-    desc: string;
-    cta: string;
-    path: string;
-    accent: string;
-}
-
-const APP_MENU: AppMenuItem[] = [
-    {
-        id: 0,
-        icon: "🏸",
-        title: "MUDMUE Chok",
-        desc: "จับคู่ผู้เล่นแบดมินตันแบบสุ่มด้วยรูเล็ต",
-        cta: "เข้าเล่น →",
-        path: "/chok",
-        accent: "var(--brand-blue)",
-    },
-    {
-        id: 1,
-        icon: "🗺️",
-        title: "MUDMUE Chim",
-        desc: "แผนที่ปักหมุด & รีวิวร้านอาหาร",
-        cta: "เปิดแผนที่ →",
-        path: "/chim",
-        accent: "var(--brand-pink)",
-    },
-    {
-        id: 2,
-        icon: "🧮",
-        title: "MUDMUE Han",
-        desc: "หารค่าคอร์ท & ค่าลูกแบดหลังเล่นจบ",
-        cta: "หารเลย →",
-        path: "/han",
-        accent: "var(--brand-blue-soft)",
-    },
-    {
-        id: 3,
-        icon: "⚔️",
-        title: "WuWa MudMue",
-        desc: "Ban & Pick ทัวร์นาเมนต์ Wuthering Waves",
-        cta: "เปิดกระดาน →",
-        path: "/ww-draft",
-        accent: "#c2a3ff",
-    },
-    {
-        id: 5,
-        icon: "🎵",
-        title: "MUDMUE Jim",
-        desc: "เกมจิ้มตามจังหวะ จากเพลง YouTube",
-        cta: "เข้าเล่น →",
-        path: "/jim",
-        accent: "#ff5fae",
-    },
-    {
-        id: 4,
-        icon: "📖",
-        title: "Story Book",
-        desc: "คลัง component ของเว็บ",
-        cta: "ดู component →",
-        path: "/story-book",
-        accent: "#7a5cff",
-    },
-];
-
-export const HomePage = () => {
-    const navigate = useNavigate();
-
-    return (
-        <Background>
-            <GhostLayer>
-                <LogoText
-                    initial={{ x: "-2000px", opacity: 0 }}
-                    animate={{ x: 0, opacity: 0.4 }}
-                    transition={{ duration: 2, ease: "easeOut" }}
+export const HomePage = () => (
+    <Page>
+        <Hero initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <Title>วันนี้จะใช้อะไรดี</Title>
+            <Lead>แอปเล็กๆ ของก๊วนเรา — จับคู่ หารเงิน ปักหมุดร้าน เล่นเกมจังหวะ</Lead>
+        </Hero>
+        <Grid>
+            {APP_MENU.map((app, i) => (
+                <Card
+                    key={app.path}
+                    to={app.path}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.1 + i * 0.05 }}
+                    whileHover={{ y: -3, transition: { duration: 0.18 } }}
+                    whileTap={{ scale: 0.98 }}
                 >
-                    M
-                </LogoText>
-                <LogoText
-                    initial={{ x: "2000px", opacity: 0 }}
-                    animate={{ x: 0, opacity: 0.4 }}
-                    transition={{ duration: 2, ease: "easeOut", delay: 0.3 }}
-                >
-                    M
-                </LogoText>
-            </GhostLayer>
-
-            <CenterContent
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1, delay: 1.5 }}
-            >
-                <Tagline>Mud Mue!</Tagline>
-                <CardGrid>
-                    {APP_MENU.map((item) => (
-                        <AppCard
-                            key={item.id}
-                            accent={item.accent}
-                            onClick={() => navigate(item.path)}
-                            whileTap={{ scale: 0.97 }}
-                        >
-                            <CardIcon accent={item.accent}>{item.icon}</CardIcon>
-                            <CardTitle>{item.title}</CardTitle>
-                            <CardDesc>{item.desc}</CardDesc>
-                            <CardGo accent={item.accent}>{item.cta}</CardGo>
-                        </AppCard>
-                    ))}
-                </CardGrid>
-            </CenterContent>
-        </Background>
-    );
-};
+                    <IconCircle $bg={app.iconBg} $ink={app.iconInk}>
+                        <app.Icon size={24} />
+                    </IconCircle>
+                    <Text>
+                        <CardTitle>{app.title}</CardTitle>
+                        <CardDesc>{app.desc}</CardDesc>
+                    </Text>
+                </Card>
+            ))}
+        </Grid>
+    </Page>
+);
