@@ -238,56 +238,58 @@ Persist to `localStorage`:
 
 ## 4. Task List (execute roughly in order)
 
+> ✅ ทุกข้อทำครบแล้ว — ตรวจกับโค้ดจริงเมื่อ 2026-11-25 (ดู [FEATURE_STATUS.md](../../FEATURE_STATUS.md) หมวด WuWa)
+
 ### Setup
-- [ ] Scaffold new route/menu entry in existing React app (e.g. `/ww-draft`).
-- [ ] Set up local state persistence helper (`useLocalStorage` hook or similar).
-- [ ] Define TypeScript types from Section 1 in a shared `types.ts`.
+- [x] Scaffold new route/menu entry in existing React app (e.g. `/ww-draft`).
+- [x] Set up local state persistence helper (`useLocalStorage` hook or similar).
+- [x] Define TypeScript types from Section 1 in a shared `types.ts`.
 
 ### Pool Management (build first — everything else depends on data existing)
-- [ ] `AdminPoolManager`: Character CRUD (add/edit/delete, image upload or URL field).
-- [ ] `AdminPoolManager`: Boss CRUD (same pattern).
-- [ ] Excel export (pools + match history) using a lib like `xlsx` (SheetJS).
-- [ ] Excel import with validation (basic shape check, id collisions handled).
+- [x] `AdminPoolManager`: Character CRUD (add/edit/delete, image upload or URL field).
+- [x] `AdminPoolManager`: Boss CRUD (same pattern).
+- [x] Excel export (pools + match history) using a lib like `xlsx` (SheetJS).
+- [x] Excel import with validation (basic shape check, id collisions handled).
 
 ### Draft Engine
-- [ ] Implement `DraftState` reducer/context with the 5 phases wired to the
+- [x] Implement `DraftState` reducer/context with the 5 phases wired to the
       exact turn tables in Section 2 (ban1 → pick1 → ban2 → pick2 → lastban).
-- [ ] `PoolGrid` + `RosterPanel` wired to reducer; clicking a character calls
+- [x] `PoolGrid` + `RosterPanel` wired to reducer; clicking a character calls
       the correct action for current phase/turn.
-- [ ] Click guards: derive "is this target clickable right now" from
+- [x] Click guards: derive "is this target clickable right now" from
       `phase` + `turnIndex` + whose turn it is; disable/gray-out everything
       else (already banned/picked, wrong player's turn).
-- [ ] `UndoButton`: pop last entry from `phaseHistory`, reverse its effect on
+- [x] `UndoButton`: pop last entry from `phaseHistory`, reverse its effect on
       `pool`/`bannedPool`/`rosterP1`/`rosterP2`/`lives*`, decrement `turnIndex`.
-- [ ] `OverrideToggle`: global flag that bypasses the click guards above when
+- [x] `OverrideToggle`: global flag that bypasses the click guards above when
       on; persistent visual banner while active; auto-logs override actions
       to `phaseHistory` same as normal ones (so undo still works on them).
-- [ ] `PhaseHeader` showing live phase/turn/remaining-picks-or-bans state.
-- [ ] Turn auto-advance logic (after N clicks in a turn, move to next turn;
+- [x] `PhaseHeader` showing live phase/turn/remaining-picks-or-bans state.
+- [x] Turn auto-advance logic (after N clicks in a turn, move to next turn;
       after last turn in phase, move to next phase).
-- [ ] `BannedListModal` (cosmetic, reference-style banned history view).
+- [x] `BannedListModal` (cosmetic, reference-style banned history view).
 
 ### Boss & Battle
-- [ ] `BossRollPanel`: random-5-unique-from-pool roll, store order.
-- [ ] `BattleTracker`: attempt logging UI, score counter, 3-fail-both →
+- [x] `BossRollPanel`: random-5-unique-from-pool roll, store order.
+- [x] `BattleTracker`: attempt logging UI, score counter, 3-fail-both →
       advance boss logic, last-boss team-swap edge case handled with manual
       override.
-- [ ] Life-point tracking: init `livesP1`/`livesP2` to 3 per character on
+- [x] Life-point tracking: init `livesP1`/`livesP2` to 3 per character on
       pick; decrement on every logged attempt; warning badge at 0 lives.
-- [ ] `MatchSummary`: final score + team-usage log + final life counts display.
+- [x] `MatchSummary`: final score + team-usage log + final life counts display.
 
 ### Timer
-- [ ] `PhaseTimerSettings` CRUD form (`TimerSettingsPanel`), persisted to
+- [x] `PhaseTimerSettings` CRUD form (`TimerSettingsPanel`), persisted to
       localStorage.
-- [ ] `PhaseTimer` component: countdown tied to current phase, resets on
+- [x] `PhaseTimer` component: countdown tied to current phase, resets on
       phase change, pause/reset controls, zero-time flash/sound alert.
-- [ ] Wire `PhaseTimer` into the main draft screen header alongside
+- [x] Wire `PhaseTimer` into the main draft screen header alongside
       `PhaseHeader`.
 
 ### Polish / Stretch
-- [ ] Reset/new-match flow (clear current match, keep pools).
-- [ ] Match history list (past `DraftState`s saved to localStorage).
-- [ ] Export `MatchSummary` as PNG (`html-to-image` or `dom-to-image`).
-- [ ] Visual polish pass matching reference screenshots (dark theme, circular
+- [x] Reset/new-match flow (clear current match, keep pools).
+- [x] Match history list (past `DraftState`s saved to localStorage).
+- [x] Export `MatchSummary` as PNG (`html-to-image` or `dom-to-image`).
+- [x] Visual polish pass matching reference screenshots (dark theme, circular
       portraits, ban icon overlay, rank-style side panel optional).
 

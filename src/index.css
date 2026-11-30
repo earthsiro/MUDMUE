@@ -1,3 +1,5 @@
+/* Noto Sans Thai = ฟอนต์หลักของเว็บ (มีตัวละตินในตัว) · Noto Sans เป็นสำรอง */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
 /* Archivo — heading/body face for the WW Draft "Modernist" theme only. Thai text
    has no Archivo glyphs and falls through to Noto Sans automatically. */
@@ -17,7 +19,15 @@
   --brand-pink-bg: #fbc0e0;
   --brand-ink: #1e1e28;
 
-  font-family: 'Noto Sans', sans-serif;
+  /* ---- ค่ากลางอื่นๆ — ตรงกับ src/styles/theme.ts ---- */
+  --page-bg: #f3f2fb;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-card: 0 8px 24px rgba(30, 30, 40, 0.06);
+
+  font-family: 'Noto Sans Thai', 'Noto Sans', system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 

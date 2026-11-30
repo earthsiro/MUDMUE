@@ -1,0 +1,6 @@
+# ตัวเลือก: แยกแทร็กกลอง/เสียงร้องให้ตัวสร้างโน้ต (ดู stems.py)
+# CPU:  pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+#       pip install -r requirements-stems.txt
+# GPU NVIDIA (ไดรเวอร์ 525 ขึ้นไป): เปลี่ยน /whl/cpu เป็น /whl/cu126
+demucs
+numpy

@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# MUDMUE Jim beat-server
+beat-server/.venv
+beat-server/cache
+__pycache__

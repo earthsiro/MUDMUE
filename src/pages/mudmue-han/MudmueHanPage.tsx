@@ -1,4 +1,5 @@
 import { ChokSectionTitle, chok } from "../mudmue-pick/chok.styles";
+import { cardSurface, layout, radius } from "../../styles/theme";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { HanProvider } from "./context/HanProvider";
@@ -16,6 +17,8 @@ import styled from "styled-components";
 
 const PageContainer = styled.div`
     width: 100%;
+    max-width: ${layout.pageMax};
+    margin: 0 auto;
     min-height: 100%;
     display: flex;
     flex-direction: column;
@@ -27,6 +30,8 @@ const Body = styled.div`
     min-height: 0;
     display: grid;
     grid-template-columns: 208px minmax(0, 1fr);
+    /* แถวสูงตามเนื้อหา — ไม่งั้น grid แบ่งพื้นที่ว่างให้แถวเมนูกับเนื้อหาครึ่งๆ บนจอแคบ */
+    align-content: start;
     gap: 24px;
     padding: 0 24px 32px;
 
@@ -46,9 +51,8 @@ const Nav = styled.nav`
     gap: 4px;
     align-self: start;
     padding: 8px;
-    background: ${chok.surfaceAlt};
-    border: 1px solid ${chok.line};
-    border-radius: 12px;
+    ${cardSurface}
+    border-radius: ${radius.lg};
 
     @media (max-width: ${breakpoints.tablet}px) {
         flex-direction: row;

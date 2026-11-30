@@ -158,7 +158,8 @@ export const WWDraftPage = () => {
         navigate(path.startsWith("/ww-draft") ? path : `/ww-draft/${path}`);
     };
 
-    const activeTab = tabList.find((tab) => pathName.includes(tab.path)) ?? tabList[0];
+    // เทียบส่วนที่ 2 ของ path ตรงๆ — `includes("draft")` เคยจับ "/ww-draft/pool" เป็นแท็บ Draft ทุกหน้า
+    const activeTab = tabList.find((tab) => parts[1] === tab.path) ?? tabList[0];
 
     return (
         <DraftProvider>
