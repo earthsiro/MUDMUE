@@ -20,10 +20,11 @@
 | 🏸 Chok | ✅ ใช้งานได้ | จับคู่ตามฝีมือ · แก้แมตช์ย้อนหลัง |
 | 🧮 Han | ✅ MVP ครบ (Phase 1–11) + คัดลอกสรุปไปไลน์ | ชั่วโมงรายคน · รูปใบเสร็จ · QR ฝังยอด |
 | ⚔️ WuWa | ✅ ครบตามแผน | — |
-| 🗺️ Chim | 🟡 ใช้งานได้ แต่ยังไม่ครบสเปก | รูปรีวิว · หมวดหมู่ · วันที่ไป |
+| 🗺️ Chim | 🟡 ใช้งานได้ · หน้าตาใหม่แล้ว (redesign Phase 3) | รูปรีวิว · หมวดหมู่ · วันที่ไป |
 | 🎵 Jim | 🧪 commit แล้ว (branch `feature/mudmue-jim`) · รอ feedback จากการเล่นจริง | playlist · เก็บไฟล์เสียง · ท่อนซ้ำ · จูนความถี่โน้ต · ไดรเวอร์การ์ดจอ |
-| 🌐 ทั้งเว็บ | 🟡 | push branch `feature/mudmue-jim` · backend/sync |
-| 🎨 Redesign | ⬜ วางแผนแล้ว รอเลือกทิศทาง | ดีไซน์ทันสมัย + responsive ทั้งเว็บ (คงสีหลักเดิม) |
+| 🌐 ทั้งเว็บ | 🟡 | backend/sync · Google login |
+| 🎨 Redesign | ✅ แบบ B (การ์ดโปร่งแสง) · Phase 0–5 เสร็จ · commit + push แล้ว (2026-11-30) | ผู้ใช้ลองบนมือถือ/แท็บเล็ตจริง · ลากป้ายราคาใน Han · ตัดสินเรื่องขอบช่องกรอก #c9c9d6 (คอนทราสต์ 1.6:1) |
+| 📜 Chop (ไอเดียใหม่) | ⬜ ยังไม่เริ่ม | ทั้งแอป — ดูหัวข้อ 8 |
 
 **สุขภาพโค้ด (2026-11-25):** `tsc` ✅ ผ่าน · `vitest` ✅ 221/221 · `vite build` ✅ · `eslint .` ✅ ไม่มี error/warning
 
@@ -165,7 +166,7 @@ data model ตามแผน (`Place{category, addedAt}`, `Review{images[], vis
 
 ## 🎵 5. MUDMUE Jim — เกมจังหวะ + ฝึกเปียโน (`/jim`)
 
-> ⚠️ **งาน Jim ทั้งหมดยังไม่ได้ commit**: ทั้ง `src/pages/mudmue-jim/`, helpers, services, `beat-server/`, `scripts/` ยังเป็น untracked
+> ✅ commit แล้ว (`048d700`) และ push branch `feature/mudmue-jim` ขึ้น GitHub แล้ว (2026-11-30)
 
 ### 5.1 beat-server (Python ในเครื่อง)
 - ✅ โหลดเพลง + รูปปกจาก YouTube ด้วย yt-dlp ลง `cache/`
@@ -225,24 +226,50 @@ data model ตามแผน (`Place{category, addedAt}`, `Review{images[], vis
 
 | Phase | งาน | ขนาด | สถานะ |
 |---|---|---|---|
-| 0 | Mockup 2–3 แบบ (มือถือ + จอคอม) → เลือกทิศทาง + ฟอนต์ | — | ⬜ **ขั้นต่อไป** |
-| 1 | Design tokens กลาง (`styles/theme.ts`) + จุดตัดขนาดจอชุดเดียว · Chok/Han/Jim คลังเพลงเปลี่ยนตามเอง | 🟢 | ⬜ |
-| 2 | Shell: Navbar · หน้าแรก · PageHeader · MudmueButton/Input (เลิกความกว้างตายตัว) · Loader · Story Book | 🟡 | ⬜ |
-| 3 | Chim: เอา daisyUI ออก · แถบข้างยืดได้ / bottom sheet บนมือถือ · ไอคอนหมุดเข้า assets | 🟠 | ⬜ |
-| 4 | ไล่สีที่เขียนตรง (~300 จุด) เป็น token · accessibility · พิจารณาถอด daisyUI | 🟢🟡 | ⬜ |
-| 5 | ทดสอบ 3 ขนาดจอ (ผู้ใช้แคปจอส่ง) + อัปเดตเอกสาร | — | ⬜ |
+| 0 | Mockup 3 แบบ → เลือก **B · การ์ดโปร่งแสง** · ฟอนต์ Noto Sans Thai ([mockup](https://claude.ai/code/artifact/696c51c8-a355-4422-a5c4-b0bc833a1a64)) | — | ✅ 2026-11-25 |
+| 1 | Design tokens กลาง (`styles/theme.ts`) + จุดตัดขนาดจอชุดเดียว · Chok/Han/Jim คลังเพลงเปลี่ยนตามเอง | 🟢 | ✅ รอผู้ใช้เปิดดู |
+| 2 | Shell: Navbar · หน้าแรก · PageHeader · MudmueButton/Input (เลิกความกว้างตายตัว) · Loader · พื้นหลังม่วงอ่อน + การ์ดกระจก | 🟡 | ✅ รอผู้ใช้เปิดดู (รวม Story Book) |
+| 3 | Chim: เอา daisyUI ออก · แถบข้างยืดได้ / bottom sheet บนมือถือ (ไอคอนหมุดย้ายเข้าเครื่องแล้ว) | 🟠 | ✅ รอผู้ใช้เปิดดู |
+| 4 | ไล่สีที่เขียนตรง (~300 จุด) เป็น token · accessibility · พิจารณาถอด daisyUI | 🟢🟡 | ✅ สีของหน้าแอปใช้ token หมดแล้ว (ที่เหลือตั้งใจ: ธีม WuWa, หน้าเล่น Jim, สีสนาม/ทีม) · คอนทราสต์ผ่าน AA · ถอด daisyUI ออกแล้ว |
+| 5 | ทดสอบ 3 ขนาดจอ (ผู้ใช้แคปจอส่ง) + อัปเดตเอกสาร | — | ✅ Claude เปิด Chrome headless ถ่าย 390 / 820 / 1440px ทุกหน้า · ไม่มีอะไรล้นแนวนอน · เอกสารอัปเดตแล้ว |
 
-**สภาพ responsive ตอนนี้:** Chok/Han/WuWa/Jim ✅ ดี · Chim 🟡 (แถบข้าง 350px ตายตัว) · component กลาง 🟠 (ความกว้างตายตัว 128/237/375px) · Navbar 🟡 (อาศัย daisyUI)
+**สภาพ responsive ตอนนี้ (ทดสอบใน Chrome จำลอง 390/820/1440px แล้ว · ยังไม่ได้ลองบนเครื่องจริง):** ทุกหน้า ✅ — Chim แถบข้างยืด 300–400px + bottom sheet บนมือถือ · ปุ่ม/ช่องกรอกกลางยืดตามพื้นที่ · Navbar เขียนเองไม่อาศัย daisyUI
 
 ---
 
 ## 🌐 7. ทั้งเว็บ / งานดูแล
 
-- ⬜ **commit งาน Jim** (แก้ `router`, `MainLayout`, `HomePage`, `package.json`, MANUAL, PROJECT_STRUCTURE ไว้แล้ว แต่ยังไม่ commit)
+- ✅ **commit + push งาน Jim และ redesign** (2026-11-30) — branch `feature/mudmue-jim` ยังไม่ได้ merge เข้า branch หลัก
 - ✅ **lint ผ่านทั้งโปรเจกต์** (2026-11-25): FoodMap เลิกใช้ `any` · ย้าย context ของ Loader ไป [loaderContext.ts](src/components/loaderContext.ts) · Roulette อ่านค่าล่าสุดผ่าน ref (คงพฤติกรรมเดิม: รีเซ็ตเฉพาะตอน `isClear` เปลี่ยน)
 - ⬜ backend / sync ข้ามเครื่อง (ตอนนี้ localStorage + IndexedDB อย่างเดียว)
 - ⬜ Google login (Phase 2 ตาม MANUAL)
 - ✅ **เอกสารตรงกับโค้ดแล้ว** (2026-11-25): README (รายชื่อแอป + โครงสร้าง) · MANUAL (คะแนน Chok เซฟแล้ว, ค่าลูก Han หลายยี่ห้อ, IndexedDB ของ Jim) · PROJECT_STRUCTURE (Chim 🟡, Han ชั่วโมงรายคนยังไม่ทำ, ต้นไม้ไฟล์ครบ) · ติ๊กแผน WuWa
+
+---
+
+## 📜 8. MUDMUE Chop (ชื่อชั่วคราว) — เมนู "ที่หนึ่งในใจ" (`/chop`) · ไอเดีย 2026-11-29
+
+ใบเมนูส่วนตัวแบบเมนูคอร์สอาหาร (แรงบันดาลใจจากเมนู full course ในเรื่องโทริโกะ — **ยืมแค่แนวคิด** ไม่ใช้ชื่อคอร์ส/ของ/ภาพจากเรื่อง) แต่ละหมวดคือ "ที่หนึ่งในใจ" ของด้านนั้น ผู้ใช้พิมพ์กรอกเอง
+
+### ต้องตัดสินใจก่อนเริ่ม
+- ⬜ ชื่อแอป (เสนอ **Chop = ชอบ** ให้เข้าชุด Chok/Han/Chim/Jim)
+- ⬜ ชุดหมวดเริ่มต้น เช่น อาหาร · ของหวาน · เครื่องดื่ม · เพลง · หนัง/ซีรีส์ · อนิเมะ · เกม · หนังสือ · สถานที่ — และให้ผู้ใช้เพิ่ม/ลบ/เรียงหมวดเองได้ไหม
+- ⬜ หมวดละ 1 ช่องพอ หรือมี "อันดับรอง" ด้วย
+- ⬜ มีหลายใบเมนูได้ไหม (เช่น ใบของเพื่อนแต่ละคน) — ถ้าได้ ผูกกับ Profile กลางของ Chok/Han
+
+### งาน (MVP)
+- ⬜ route `/chop` + เพิ่มใน [appMenu.tsx](src/configs/appMenu.tsx) + ไอคอน
+- ⬜ type `ChopMenu { id, owner, items: { category, title, note?, image? }[] , updatedAt }` + เก็บ localStorage
+- ⬜ หน้าแก้ไข: การ์ดกระจกต่อหมวด, พิมพ์ชื่อ + คำอธิบายสั้น ("ทำไมถึงเป็นที่หนึ่ง")
+- ⬜ หน้าแสดงผลแบบ "ใบเมนู" (หัวเมนู, เส้นคั่นคอร์ส, ลำดับคอร์ส) ใช้ token ใน `styles/theme.ts`
+- ⬜ **แชร์เป็นรูป** ด้วย `html-to-image` (แบบ export PNG ของ WuWa) — จุดขายหลัก
+- ⬜ เทสต์ helper (เรียงหมวด, validate, migrate ข้อมูล)
+
+### ต่อยอด (Phase 2)
+- ⬜ หมวดอาหาร: เลือกร้านจาก Chim ได้ · หมวดเพลง: เลือกจากคลังเพลง Jim ได้
+- ⬜ รูปประกอบต่อรายการ (ย่อก่อนเก็บแบบรูป QR ของ Han)
+- ⬜ ประวัติการเปลี่ยน "ที่หนึ่ง" (เคยชอบอะไรมาก่อน)
+- ⬜ export/import JSON เพื่อแลกใบเมนูกับเพื่อน
 
 ---
 
