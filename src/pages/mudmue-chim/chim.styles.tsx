@@ -38,7 +38,7 @@ const control = css`
     font-size: 16px; /* 16px ขึ้นไป iOS จะไม่ซูมเข้าเองตอนแตะ */
     color: ${color.ink};
     background: ${color.surface};
-    border: 1.5px solid ${color.lineStrong};
+    border: 1.5px solid ${color.inputBorder};
     border-radius: ${radius.md};
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -46,7 +46,7 @@ const control = css`
         color: ${color.subtle};
     }
     &:hover {
-        border-color: ${color.lineHover};
+        border-color: ${color.inputBorderHover};
     }
     &:focus-visible {
         outline: none;

@@ -509,7 +509,7 @@ const controlBase = css`
     font-size: 14px;
     color: ${chok.ink};
     background: ${chok.surface};
-    border: 1px solid ${color.lineStrong};
+    border: 1px solid ${color.inputBorder};
     border-radius: 8px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 

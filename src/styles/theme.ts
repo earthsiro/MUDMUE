@@ -59,6 +59,9 @@ export const color = {
     line: "#e2e0ea",
     /** ขอบช่องกรอก/ชิป/ปุ่มรอง — ต้องเห็นชัดกว่า `line` (ขอบของ control ≥ 3:1 กับพื้นไม่ได้ แต่ต้องมองออก) */
     lineStrong: "#c9c9d6",
+    /** ขอบช่องกรอกข้อความ — ≥ 3:1 กับพื้นขาวและพื้น `page` (WCAG 1.4.11) */
+    inputBorder: "#85839a",
+    inputBorderHover: "#5f5d6d",
     lineHover: "#a9a8c4",
     lineSoft: "#f0eef5",
     surface: "#ffffff",

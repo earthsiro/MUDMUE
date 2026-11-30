@@ -232,7 +232,7 @@ export const HanUnitField = styled.div<{ $width?: string; $invalid?: boolean }>`
     padding: 0 12px;
     border-radius: 8px;
     background: ${chok.surface};
-    border: 1px solid ${({ $invalid }) => ($invalid ? chok.danger : color.lineStrong)};
+    border: 1px solid ${({ $invalid }) => ($invalid ? chok.danger : color.inputBorder)};
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {

@@ -21,12 +21,12 @@ const Input = styled.input<{ $error: boolean; $size: SizeType }>`
     font-size: 16px;
     color: ${color.ink};
     background: ${({ $error }) => ($error ? color.dangerTint : color.surface)};
-    border: 1.5px solid ${({ $error }) => ($error ? color.danger : color.lineStrong)};
+    border: 1.5px solid ${({ $error }) => ($error ? color.danger : color.inputBorder)};
     border-radius: ${radius.pill};
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover:not(:disabled) {
-        border-color: ${({ $error }) => ($error ? color.danger : color.lineHover)};
+        border-color: ${({ $error }) => ($error ? color.danger : color.inputBorderHover)};
     }
     &:focus-visible {
         outline: none;
