@@ -161,6 +161,14 @@ export const IconStar = (p: IconProps) => (
     </Svg>
 );
 
+/** ไม้แบด */
+export const IconRacket = (p: IconProps) => (
+    <Svg {...p}>
+        <ellipse cx="14.5" cy="8.5" rx="5" ry="6.2" transform="rotate(40 14.5 8.5)" />
+        <path d="M10.4 13.3L3.5 20.5M11.6 5.6l6 5.4M14.6 3.6l4 3.6M17.6 5l-6.4 7M13.6 4.2L10 8.4" />
+    </Svg>
+);
+
 /** แชร์เป็นรูป */
 export const IconImage = (p: IconProps) => (
     <Svg {...p}>

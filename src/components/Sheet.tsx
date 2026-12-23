@@ -33,7 +33,8 @@ const slideUp = keyframes`
 const Dialog = styled.dialog<{ $tall: boolean }>`
     width: min(460px, calc(100vw - 32px));
     max-width: none;
-    height: ${({ $tall }) => ($tall ? "min(80vh, 760px)" : "auto")};
+    /* fit-content ไม่ใช่ auto — <dialog> ที่ auto จะยืดเต็มความสูงจอ */
+    height: ${({ $tall }) => ($tall ? "min(80vh, 760px)" : "fit-content")};
     max-height: 88vh;
     margin: auto;
     padding: 0;
@@ -56,7 +57,7 @@ const Dialog = styled.dialog<{ $tall: boolean }>`
     ${media.mobile} {
         width: 100vw;
         max-height: 92vh;
-        height: ${({ $tall }) => ($tall ? "85vh" : "auto")};
+        height: ${({ $tall }) => ($tall ? "85vh" : "fit-content")};
         margin: auto 0 0;
         border-radius: ${radius.xl} ${radius.xl} 0 0;
         border-bottom: none;

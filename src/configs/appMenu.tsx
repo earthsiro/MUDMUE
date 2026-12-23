@@ -1,4 +1,4 @@
-import { IconBook, IconMapPin, IconMusic, IconReceipt, IconShield, IconShuffle, IconStar } from "../components/appIcons";
+import { IconBook, IconMapPin, IconMusic, IconRacket, IconReceipt, IconShield, IconShuffle, IconStar } from "../components/appIcons";
 
 import { brand, color } from "../styles/theme";
 
@@ -61,6 +61,15 @@ export const APP_MENU: AppMenuItem[] = [
         Icon: IconStar,
         iconBg: brand.pinkSoft,
         iconInk: brand.ink,
+    },
+    {
+        path: "/khueng",
+        title: "MUDMUE Khueng",
+        short: "Khueng",
+        desc: "ไม้แบด 3D ปรับความตึงเอ็นแล้วลองตี",
+        Icon: IconRacket,
+        iconBg: brand.blue,
+        iconInk: color.onPrimary,
     },
     {
         path: "/ww-draft",
