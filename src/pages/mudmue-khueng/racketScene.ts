@@ -1,14 +1,23 @@
 import * as THREE from "three";
 
-import { coneTexture, frameTexture, shaftTexture } from "./racketTextures";
-import { deformPoint, headOutline, shapeDeform, stringLines, sweetSpot } from "../../helpers/khueng";
-import { bumpersGeometry, frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
+import { coneTexture, flakeTexture, frameTexture, gripTexture, shaftTexture } from "./racketTextures";
+import { deformPoint, headOutline, shapeDeform, sweetSpot } from "../../helpers/khueng";
+import { bumpersGeometry, eyeletsGeometry, frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
 
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { RacketSpec } from "../../configs/khuengRackets";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import type { Point } from "../../helpers/khueng";
+import { canHit, dentProfile, impact } from "../../helpers/khuengImpact";
+import { createShuttlecock } from "./shuttlecock";
+import { throatGeometry } from "./racketThroat";
 
-export type ViewName = "head" | "frame" | "shaft" | "whole";
+export type ViewName = "head" | "frame" | "shaft" | "whole" | "hit";
+
+/** ฉายช้ากว่าของจริงกี่เท่า */
+export const SLOW_MOTION = 500;
+const HIT_FROM_MS = -2.2;
+const HIT_TO_MS = 6;
 
 export interface SceneState {
     mainLbs: number;
@@ -16,6 +25,8 @@ export interface SceneState {
     /** คูณการเปลี่ยนรูปให้มองเห็น (1 = ขนาดจริง) */
     exaggeration: number;
     showSweetSpot: boolean;
+    /** ความเร็วลูกเทียบกับไม้ตอนกระทบ (m/s) */
+    hitSpeed: number;
 }
 
 const glowTexture = () => {
@@ -33,8 +44,8 @@ const glowTexture = () => {
     return texture;
 };
 
-/** วาดเฉพาะตอนมีอะไรเปลี่ยน (หมุน/ปรับค่า/ย่อจอ) — ไม่กินแบตตอนอยู่นิ่ง */
-export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
+/** วาดเฉพาะตอนมีอะไรเปลี่ยน (หมุน/ปรับค่า/ย่อจอ/ลูกกระทบ) — ไม่กินแบตตอนอยู่นิ่ง */
+export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p: Point) => void) => {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -43,7 +54,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 10, 5000);
-        const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.zoomToCursor = true; // ซูมเข้าหาจุดที่ชี้ ดูลายใกล้ ๆ ได้ทุกตำแหน่ง
     controls.minDistance = 60;
@@ -56,41 +67,51 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
     room.dispose();
     pmrem.dispose();
     scene.environment = environment.texture;
-    scene.environmentIntensity = 0.6;
+    scene.environmentIntensity = 0.8;
     const key = new THREE.DirectionalLight(0xffffff, 1.3);
     key.position.set(200, 300, 500);
     scene.add(key);
 
     const { art } = spec;
     const maps = {
-        frame: frameTexture(spec, stringLines(spec).flatMap((l) => [l.from, l.to]), renderer, () => render()),
+        frame: frameTexture(spec, renderer, () => render()),
         shaft: shaftTexture(spec, renderer),
         cone: coneTexture(spec, renderer),
+        grip: gripTexture(spec, renderer),
+        flake: flakeTexture(),
     };
+    // เกล็ดขนาดราว 0.1 mm รอบกรอบ
+    maps.flake.repeat.set(56, 3);
     const add = (geometry: THREE.BufferGeometry, material: THREE.MeshPhysicalMaterialParameters) => {
         const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ roughness: 0.4, ...material }));
         scene.add(mesh);
         return mesh;
     };
     const gloss = { clearcoat: 0.7, clearcoatRoughness: 0.18 };
+    const metallic = { roughness: 0.5, metalness: 0.55, roughnessMap: maps.flake, metalnessMap: maps.flake, clearcoat: 1, clearcoatRoughness: 0.1 };
 
     /* ส่วนหัวขยับตามความตึง — เก็บตำแหน่งตั้งต้นไว้คำนวณใหม่ทุกครั้ง */
     const head = [
-        add(frameGeometry(spec), { map: maps.frame, ...gloss }),
+        add(frameGeometry(spec), { map: maps.frame, ...metallic }),
         add(stringsGeometry(spec), { color: art.strings, roughness: 0.45 }),
-        add(grommetsGeometry(spec), { color: "#0e0e10", roughness: 0.6 }),
+        add(grommetsGeometry(spec), { color: art.grommets ?? "#0e0e10", roughness: 0.6 }),
+        add(throatGeometry(spec), { color: art.frameBase, ...metallic }),
+        add(eyeletsGeometry(spec), { color: art.grommets ?? "#17171a", roughness: 0.42 }),
         add(bumpersGeometry(spec), { color: "#0e0e10", roughness: 0.5 }),
     ].map((mesh) => {
         const position = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
         return { position, base: Float32Array.from(position.array), geometry: mesh.geometry };
     });
 
+    const strings = head[1];
+    const shuttle = createShuttlecock();
+    scene.add(shuttle.group);
+
     const parts = handleGeometries(spec);
-    add(parts.throat, { color: art.frameBase, ...gloss, side: THREE.DoubleSide });
     add(parts.shaft, { map: maps.shaft, ...gloss });
     add(parts.cone, { map: maps.cone, ...gloss, side: THREE.DoubleSide });
     add(parts.tape, { color: art.tape, roughness: 0.35, side: THREE.DoubleSide });
-    add(parts.grip, { color: art.grip, roughness: 0.9, side: THREE.DoubleSide });
+    add(parts.grip, { map: maps.grip, roughness: 0.9, side: THREE.DoubleSide });
 
     /* เงาทรงเดิมก่อนขึงเอ็น */
     const ghost = new THREE.LineLoop(
@@ -124,7 +145,77 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
     const observer = new ResizeObserver(resize);
     observer.observe(host);
 
+    let current: SceneState | undefined;
+    let frame = 0;
+
+    /** ดันเอ็นไปด้านหลังตามสัดส่วนของแต่ละจุด (mm) */
+    const dent = (depth: number, profile?: Float32Array) => {
+        const { position, base } = strings;
+        for (let i = 0; i < position.count; i++) position.setZ(i, base[i * 3 + 2] - (profile ? depth * profile[i] : 0));
+        position.needsUpdate = true;
+    };
+
+    const stopHit = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        dent(0);
+        shuttle.fade(0);
+        glow.visible = !!current?.showSweetSpot;
+    };
+
+    const hit = (point: Point) => {
+        if (!current) return;
+        stopHit();
+        const { mainLbs, crossLbs, hitSpeed } = current;
+        const motion = impact(spec, { mainLbs, crossLbs, speed: hitSpeed, hit: point });
+        const at = dentProfile(spec, point);
+        const { base, position } = strings;
+        const profile = Float32Array.from({ length: position.count }, (_, i) => at({ x: base[i * 3], y: base[i * 3 + 1] }));
+        glow.visible = false;
+        let start: number | undefined;
+        const step = (now: number) => {
+            start ??= now;
+            const ms = HIT_FROM_MS + (now - start) / SLOW_MOTION;
+            if (ms >= HIT_TO_MS) {
+                stopHit();
+                render();
+                return;
+            }
+            const moment = motion.at(ms);
+            dent(moment.strings, profile);
+            shuttle.group.position.set(point.x, point.y, 0.7 - moment.shuttle);
+            shuttle.fade(Math.min(1, (ms - HIT_FROM_MS) / 0.4, (HIT_TO_MS - ms) / 1.2));
+            render();
+            frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+    };
+
+    /* แตะเอ็น = ตีตรงนั้น · ลาก = หมุนตามเดิม */
+    const { domElement } = renderer;
+    let down: { x: number; y: number; id: number } | undefined;
+    const onDown = (e: PointerEvent) => {
+        down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
+    };
+    const onUp = (e: PointerEvent) => {
+        const tapped = down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6;
+        down = undefined;
+        if (!tapped) return;
+        const box = domElement.getBoundingClientRect();
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(
+            new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2),
+            camera
+        );
+        const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1)), new THREE.Vector3());
+        if (p && canHit(spec, p)) onTap({ x: p.x, y: p.y });
+    };
+    domElement.addEventListener("pointerdown", onDown);
+    domElement.addEventListener("pointerup", onUp);
+
     const update = (s: SceneState) => {
+        current = s;
+        stopHit();
         const d = shapeDeform(spec, s.mainLbs, s.crossLbs, s.exaggeration);
         head.forEach(({ position, base, geometry }) => {
             for (let i = 0; i < position.count; i++) {
@@ -147,13 +238,15 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
 
     const view = (name: ViewName) => {
         const below = spec.headLength / 2;
+        const facing = THREE.MathUtils.degToRad(art.shaftFacing);
         const middle = -(spec.shaftLength + spec.coneLength + spec.gripLength) / 2;
         // [จุดที่มอง, ระยะกล้องจากจุดนั้น]
         const views: Record<ViewName, [[number, number, number], [number, number, number]]> = {
             head: [[0, 0, 0], [70, 0, 560]],
             frame: [[spec.headWidth * 0.42, -spec.headLength * 0.2, 0], [60, -10, 170]],
-            shaft: [[0, -below - spec.shaftLength * 0.5, 0], [270, 0, 200]],
+            shaft: [[0, -below - spec.shaftLength * 0.5, 0], [336 * Math.sin(facing), 0, 336 * Math.cos(facing)]],
             whole: [[0, middle, 0], [180, 0, 1400]],
+            hit: [[0, 0, 15], [470, -110, 235]],
         };
         const [target, offset] = views[name];
         controls.target.set(...target);
@@ -163,6 +256,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
     };
 
     const dispose = () => {
+        cancelAnimationFrame(frame);
         observer.disconnect();
         controls.dispose();
         scene.traverse((o) => {
@@ -178,5 +272,5 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
         renderer.domElement.remove();
     };
 
-    return { update, view, dispose };
+    return { update, view, hit, dispose };
 };
