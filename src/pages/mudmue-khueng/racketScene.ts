@@ -16,8 +16,12 @@ export type ViewName = "head" | "frame" | "shaft" | "whole" | "hit";
 
 /** ฉายช้ากว่าของจริงกี่เท่า */
 export const SLOW_MOTION = 500;
+/** เวลาบนจอจากกดจนลูกแตะเอ็น (วินาที) */
+export const HIT_DELAY_S = (2.2 * SLOW_MOTION) / 1000;
 const HIT_FROM_MS = -2.2;
-const HIT_TO_MS = 6;
+const SHUTTLE_GONE_MS = 6;
+/** ช่วงท้ายพาหัวไม้ที่บิดกลับที่เดิม (ไม่ใช่จังหวะจริง) */
+const HIT_TO_MS = 7;
 
 export interface SceneState {
     mainLbs: number;
@@ -44,8 +48,14 @@ const glowTexture = () => {
     return texture;
 };
 
+export interface SceneEvents {
+    onTap: (p: Point) => void;
+    /** ผู้ใช้หมุนหรือซูม — ใช้พาอีกจอขยับตาม */
+    onCamera: (position: THREE.Vector3, target: THREE.Vector3) => void;
+}
+
 /** วาดเฉพาะตอนมีอะไรเปลี่ยน (หมุน/ปรับค่า/ย่อจอ/ลูกกระทบ) — ไม่กินแบตตอนอยู่นิ่ง */
-export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p: Point) => void) => {
+export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, onCamera }: SceneEvents) => {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -82,6 +92,9 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
     };
     // เกล็ดขนาดราว 0.1 mm รอบกรอบ
     maps.flake.repeat.set(56, 3);
+    /** หัวไม้ทั้งชุด — บิดรอบแกนก้านได้ */
+    const headGroup = new THREE.Group();
+    scene.add(headGroup);
     const add = (geometry: THREE.BufferGeometry, material: THREE.MeshPhysicalMaterialParameters) => {
         const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ roughness: 0.4, ...material }));
         scene.add(mesh);
@@ -99,6 +112,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
         add(eyeletsGeometry(spec), { color: art.grommets ?? "#17171a", roughness: 0.42 }),
         add(bumpersGeometry(spec), { color: "#0e0e10", roughness: 0.5 }),
     ].map((mesh) => {
+        headGroup.add(mesh); // ย้ายจากฉากมาอยู่ในชุดหัวไม้
         const position = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
         return { position, base: Float32Array.from(position.array), geometry: mesh.geometry };
     });
@@ -132,18 +146,23 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
     scene.add(glow);
 
     const render = () => renderer.render(scene, camera);
-    controls.addEventListener("change", render);
+    let following = false;
+    controls.addEventListener("change", () => {
+        render();
+        if (!following) onCamera(camera.position, controls.target);
+    });
 
     const resize = () => {
         const { clientWidth: w, clientHeight: h } = host;
         if (!w || !h) return;
         renderer.setSize(w, h);
+        const reshaped = Math.abs(camera.aspect / (w / h) - 1) > 0.1;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        render();
+        if (reshaped) view(currentView); // สัดส่วนจอเปลี่ยน จัดให้ไม้อยู่ในกรอบใหม่
+        else render();
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(host);
+    let currentView: ViewName = "head";
 
     let current: SceneState | undefined;
     let frame = 0;
@@ -159,6 +178,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
         cancelAnimationFrame(frame);
         frame = 0;
         dent(0);
+        headGroup.rotation.y = 0;
         shuttle.fade(0);
         glow.visible = !!current?.showSweetSpot;
     };
@@ -183,8 +203,12 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
             }
             const moment = motion.at(ms);
             dent(moment.strings, profile);
-            shuttle.group.position.set(point.x, point.y, 0.7 - moment.shuttle);
-            shuttle.fade(Math.min(1, (ms - HIT_FROM_MS) / 0.4, (HIT_TO_MS - ms) / 1.2));
+            const settle = THREE.MathUtils.smoothstep(ms, SHUTTLE_GONE_MS, HIT_TO_MS);
+            headGroup.rotation.y = THREE.MathUtils.degToRad(moment.twist) * (1 - settle);
+            // ลูกถอยตามหน้าไม้ที่บิดจนกว่าจะหลุดออก
+            const carried = point.x * Math.sin(THREE.MathUtils.degToRad(motion.at(Math.min(ms, motion.contactMs)).twist));
+            shuttle.group.position.set(point.x, point.y, 0.7 - moment.shuttle - carried);
+            shuttle.fade(Math.max(0, Math.min(1, (ms - HIT_FROM_MS) / 0.4, (SHUTTLE_GONE_MS - ms) / 1.2)));
             render();
             frame = requestAnimationFrame(step);
         };
@@ -237,6 +261,9 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
     };
 
     const view = (name: ViewName) => {
+        currentView = name;
+        // จอแคบ: ถอยกล้องให้เห็นครบทั้งความกว้าง
+        const back = name === "head" || name === "hit" ? Math.max(1, 0.8 / camera.aspect) : 1;
         const below = spec.headLength / 2;
         const facing = THREE.MathUtils.degToRad(art.shaftFacing);
         const middle = -(spec.shaftLength + spec.coneLength + spec.gripLength) / 2;
@@ -250,10 +277,28 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
         };
         const [target, offset] = views[name];
         controls.target.set(...target);
-        camera.position.set(...target).add(new THREE.Vector3(...offset));
+        camera.position.set(...target).add(new THREE.Vector3(...offset).multiplyScalar(back));
         controls.update();
         render();
     };
+
+    const follow = (position: THREE.Vector3, target: THREE.Vector3) => {
+        following = true;
+        camera.position.copy(position);
+        controls.target.copy(target);
+        controls.update();
+        following = false;
+        render();
+    };
+
+    // เตรียม shader ของลูกไว้ก่อน ไม่ให้ภาพสะดุดตอนปล่อยลูกครั้งแรก
+    shuttle.fade(1);
+    renderer.compile(scene, camera);
+    shuttle.fade(0);
+
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
 
     const dispose = () => {
         cancelAnimationFrame(frame);
@@ -272,5 +317,5 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, onTap: (p
         renderer.domElement.remove();
     };
 
-    return { update, view, hit, dispose };
+    return { update, view, hit, follow, dispose };
 };

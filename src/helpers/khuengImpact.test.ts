@@ -39,6 +39,16 @@ describe("khuengImpact", () => {
         expect(Math.abs(i.at(12).strings)).toBeLessThan(0.01);
     });
 
+    it("โดนกลางไม่บิด โดนสองข้างบิดสวนทางกัน และเคลื่อนที่ต่อเนื่อง", () => {
+        expect(impact(spec, smash).twist).toBe(0);
+        const right = impact(spec, { ...smash, hit: { x: 50, y: 0 } });
+        const left = impact(spec, { ...smash, hit: { x: -50, y: 0 } });
+        expect(right.twist).toBeGreaterThan(0);
+        expect(left.twist).toBeCloseTo(-right.twist, 5);
+        const t = right.contactMs;
+        expect(right.at(t + 1e-6).twist).toBeCloseTo(right.at(t).twist, 3);
+    });
+
     it.each(khuengRackets.map((r) => [r.name, r] as const))("%s: ยุบเต็มที่จุดกระทบ และเอ็นที่กรอบไม่ขยับ", (_, r) => {
         const hit = { x: 25, y: -30 };
         const dent = dentProfile(r, hit);
