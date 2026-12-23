@@ -27,3 +27,7 @@ dist-ssr
 beat-server/.venv
 beat-server/cache
 __pycache__
+
+# รูปไม้ที่ใช้วัดขนาด เก็บในเครื่องอย่างเดียว (ต้นฉบับมีพิกัด GPS)
+/docs/khueng/*.jpg
+/docs/khueng/photos/

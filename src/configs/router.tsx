@@ -94,6 +94,13 @@ export const routes = [
       { path: "pick/*", element: <Navigate to="/chok" replace /> },
       // { path: "leader-board", element: <LeaderBoardPage /> },
       { path: "chim", element: <FoodMapPage /> },
+      // three.js ก้อนใหญ่ — โหลดเฉพาะตอนเปิดหน้านี้
+      {
+        path: "khueng",
+        lazy: async () => ({
+          Component: (await import("../pages/mudmue-khueng/MudmueKhuengPage")).MudmueKhuengPage,
+        }),
+      },
       {
         path: "chop",
         element: <MudmueChopPage />,
