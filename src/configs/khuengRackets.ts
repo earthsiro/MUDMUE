@@ -1,3 +1,6 @@
+import type { RacketArtwork } from "./khuengArtwork";
+import { halbertec7000Art } from "./khuengArtwork";
+
 /**
  * ไม้ของ MUDMUE Khueng — โมเดล 3D ปั้นจากตัวเลขชุดนี้ (หน่วย mm)
  * เพิ่มรุ่นใหม่ = เพิ่ม object · ค่าที่ไม่ได้วัดตรง ๆ ให้ใส่ชื่อฟิลด์ไว้ใน `estimated`
@@ -30,19 +33,7 @@ export interface RacketSpec {
     /** ระดับ y ของเอ็นนอนเส้นบนสุด/ล่างสุด (0 = กลางหัว) */
     crossTop: number;
     crossBottom: number;
-    colors: {
-        left: string;
-        right: string;
-        /** สียอดหัวกับโคนหัว และครึ่งความกว้างที่สีนี้กินพื้นที่ */
-        cap: string;
-        capTop: number;
-        capBottom: number;
-        shaftTop: string;
-        shaftBottom: string;
-        cone: string;
-        grip: string;
-        strings: string;
-    };
+    art: RacketArtwork;
     estimated: (keyof RacketSpec)[];
 }
 
@@ -69,18 +60,7 @@ export const khuengRackets: RacketSpec[] = [
         mainSpan: 167,
         crossTop: 102.5,
         crossBottom: -83.5,
-        colors: {
-            left: "#1f8c80",
-            right: "#f4611e",
-            cap: "#17151a",
-            capTop: 27,
-            capBottom: 41,
-            shaftTop: "#1c1b20",
-            shaftBottom: "#ece9e4",
-            cone: "#f1eee9",
-            grip: "#1b1b1e",
-            strings: "#d9772f",
-        },
-        estimated: ["frameDepth", "colors"],
+        art: halbertec7000Art,
+        estimated: ["frameDepth", "art"],
     },
 ];

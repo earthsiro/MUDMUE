@@ -1,10 +1,12 @@
 import * as THREE from "three";
 
+import { coneTexture, frameTexture, shaftTexture } from "./racketTextures";
 import { deformPoint, headOutline, shapeDeform, stringLines, sweetSpot } from "../../helpers/khueng";
+import { frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
 
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { FrameDeform } from "../../helpers/khueng";
 import type { RacketSpec } from "../../configs/khuengRackets";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 export interface SceneState {
     mainLbs: number;
@@ -13,44 +15,6 @@ export interface SceneState {
     exaggeration: number;
     showSweetSpot: boolean;
 }
-
-const RING = 12;
-const UP = new THREE.Vector3(0, 1, 0);
-
-/** ท่อหน้าตัดวงรีวิ่งรอบหัวไม้ */
-const buildFrame = (spec: RacketSpec, geometry: THREE.BufferGeometry, d: FrameDeform) => {
-    const pts = headOutline(spec).map((p) => deformPoint(p, spec, d));
-    const count = pts.length;
-    const position = new Float32Array(count * RING * 3);
-    pts.forEach((p, i) => {
-        const prev = pts[(i + count - 1) % count];
-        const next = pts[(i + 1) % count];
-        const len = Math.hypot(next.x - prev.x, next.y - prev.y);
-        const nx = (next.y - prev.y) / len;
-        const ny = -(next.x - prev.x) / len;
-        for (let k = 0; k < RING; k++) {
-            const t = (k / RING) * Math.PI * 2;
-            const out = (Math.cos(t) * spec.frameWidth) / 2;
-            position.set([p.x + nx * out, p.y + ny * out, (Math.sin(t) * spec.frameDepth) / 2], (i * RING + k) * 3);
-        }
-    });
-    geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
-    geometry.computeVertexNormals();
-};
-
-const frameIndex = (count: number) => {
-    const index: number[] = [];
-    for (let i = 0; i < count; i++) {
-        for (let k = 0; k < RING; k++) {
-            const a = i * RING + k;
-            const b = ((i + 1) % count) * RING + k;
-            const c = ((i + 1) % count) * RING + ((k + 1) % RING);
-            const e = i * RING + ((k + 1) % RING);
-            index.push(a, b, c, a, c, e);
-        }
-    }
-    return index;
-};
 
 const glowTexture = () => {
     const canvas = document.createElement("canvas");
@@ -71,6 +35,8 @@ const glowTexture = () => {
 export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.85;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -81,56 +47,52 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
     controls.minDistance = 250;
     controls.maxDistance = 1800;
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b4d8, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    /* แสงห้องจำลอง ให้ผิวเคลือบมีเงาสะท้อน */
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.03);
+    room.dispose();
+    pmrem.dispose();
+    scene.environment = environment.texture;
+    scene.environmentIntensity = 0.6;
+    const key = new THREE.DirectionalLight(0xffffff, 1.3);
     key.position.set(200, 300, 500);
     scene.add(key);
 
-    /* กรอบ — ซ้าย/ขวาคนละสี ยอดหัวกับโคนหัวอีกสี */
-    const outline = headOutline(spec);
-    const frame = new THREE.BufferGeometry();
-    frame.setIndex(frameIndex(outline.length));
-    const { left, right, cap, capTop, capBottom } = spec.colors;
-    const colors = outline.flatMap((p) => {
-        const isCap = Math.abs(p.x) < (p.y > 0 ? capTop : capBottom);
-        const rgb = new THREE.Color(isCap ? cap : p.x < 0 ? left : right).toArray();
-        return Array(RING).fill(rgb).flat();
-    });
-    frame.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    scene.add(new THREE.Mesh(frame, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 })));
-
-    /* ก้าน + cone + ด้าม */
-    const bottom = -spec.headLength / 2;
-    const { coneLength: cone, gripLength: grip } = spec;
-    const addRod = (top: number, bottomRadius: number, length: number, y: number, hex: string) => {
-        const mesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(top, bottomRadius, length, 24),
-            new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5 })
-        );
-        mesh.position.y = y;
-        scene.add(mesh);
+    const { art } = spec;
+    const maps = {
+        frame: frameTexture(spec, stringLines(spec).flatMap((l) => [l.from, l.to]), renderer),
+        shaft: shaftTexture(spec, renderer),
+        cone: coneTexture(spec, renderer),
     };
-    const r = spec.shaftDiameter / 2;
-    const half = spec.shaftLength / 2;
-    addRod(r, r, half + spec.frameWidth / 2, bottom - half / 2 + spec.frameWidth / 4, spec.colors.shaftTop);
-    addRod(r, r, half, bottom - half * 1.5, spec.colors.shaftBottom);
-    addRod(r + 1, 12, cone, bottom - spec.shaftLength - cone / 2, spec.colors.cone);
-    addRod(13, 14, grip, bottom - spec.shaftLength - cone - grip / 2, spec.colors.grip);
+    const add = (geometry: THREE.BufferGeometry, material: THREE.MeshPhysicalMaterialParameters) => {
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ roughness: 0.4, ...material }));
+        scene.add(mesh);
+        return mesh;
+    };
+    const gloss = { clearcoat: 0.7, clearcoatRoughness: 0.18 };
 
-    /* เอ็น */
-    const lines = stringLines(spec);
-    const strings = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.4, 0.4, 1, 6),
-        new THREE.MeshStandardMaterial({ color: spec.colors.strings, roughness: 0.6 }),
-        lines.length
-    );
-    strings.frustumCulled = false;
-    scene.add(strings);
+    /* ส่วนหัวขยับตามความตึง — เก็บตำแหน่งตั้งต้นไว้คำนวณใหม่ทุกครั้ง */
+    const head = [
+        add(frameGeometry(spec), { map: maps.frame, ...gloss }),
+        add(stringsGeometry(spec), { color: art.strings, roughness: 0.45 }),
+        add(grommetsGeometry(spec), { color: "#0e0e10", roughness: 0.6 }),
+    ].map((mesh) => {
+        const position = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+        return { position, base: Float32Array.from(position.array), geometry: mesh.geometry };
+    });
+
+    const parts = handleGeometries(spec);
+    add(parts.throat, { color: art.frameBase, ...gloss, side: THREE.DoubleSide });
+    add(parts.shaft, { map: maps.shaft, ...gloss });
+    add(parts.cone, { map: maps.cone, ...gloss, side: THREE.DoubleSide });
+    add(parts.tape, { color: art.tape, roughness: 0.35, side: THREE.DoubleSide });
+    add(parts.grip, { color: art.grip, roughness: 0.9, side: THREE.DoubleSide });
 
     /* เงาทรงเดิมก่อนขึงเอ็น */
     const ghost = new THREE.LineLoop(
         new THREE.BufferGeometry().setFromPoints(
-            outline
+            headOutline(spec)
                 .map((p) => deformPoint(p, spec, shapeDeform(spec, spec.strungLbs, spec.strungLbs, 0)))
                 .map((p) => new THREE.Vector3(p.x, p.y, spec.frameDepth / 2 + 1))
         ),
@@ -161,23 +123,17 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
 
     const update = (s: SceneState) => {
         const d = shapeDeform(spec, s.mainLbs, s.crossLbs, s.exaggeration);
-        buildFrame(spec, frame, d);
-        frame.computeBoundingSphere();
-
-        const matrix = new THREE.Matrix4();
-        lines.forEach((line, i) => {
-            const a = deformPoint(line.from, spec, d);
-            const b = deformPoint(line.to, spec, d);
-            const dir = new THREE.Vector3(b.x - a.x, b.y - a.y, 0);
-            const length = dir.length();
-            matrix.compose(
-                new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, line.kind === "main" ? 0.4 : -0.4),
-                new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()),
-                new THREE.Vector3(1, length, 1)
-            );
-            strings.setMatrixAt(i, matrix);
+        head.forEach(({ position, base, geometry }) => {
+            for (let i = 0; i < position.count; i++) {
+                const p = deformPoint({ x: base[i * 3], y: base[i * 3 + 1] }, spec, d);
+                position.setXY(i, p.x, p.y);
+            }
+            position.needsUpdate = true;
+            geometry.computeBoundingSphere();
         });
-        strings.instanceMatrix.needsUpdate = true;
+
+        // ที่ขนาดจริงเส้นนี้แทบทับกรอบพอดี มีแต่จะบังลาย
+        ghost.visible = s.exaggeration > 1;
 
         const spot = sweetSpot(spec, s.mainLbs, s.crossLbs);
         glow.visible = s.showSweetSpot;
@@ -204,7 +160,8 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
                 (o.material as THREE.Material).dispose();
             }
         });
-        strings.dispose();
+        Object.values(maps).forEach((m) => m.dispose());
+        environment.dispose();
         glowMap.dispose();
         renderer.dispose();
         renderer.domElement.remove();

@@ -1,0 +1,126 @@
+import * as THREE from "three";
+
+import { headOutline, stringLines } from "../../helpers/khueng";
+
+import type { RacketSpec } from "../../configs/khuengRackets";
+import type { StringLine } from "../../helpers/khueng";
+import { clockAngle } from "./racketTextures";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+const RING = 24;
+const STRING_RADIUS = 0.34;
+
+/** กรอบหน้าตัดเหลี่ยมมน พร้อม UV สำหรับลาย — เริ่มจากยอดหัว วนทวนเข็ม */
+export const frameGeometry = (spec: RacketSpec) => {
+    const outline = headOutline(spec, 240);
+    const top = outline.length / 4;
+    const count = outline.length;
+    const at = (i: number) => outline[(i + top + count) % count];
+    const position: number[] = [];
+    const normal: number[] = [];
+    const uv: number[] = [];
+    const index: number[] = [];
+    const power = (v: number, n: number) => Math.sign(v) * Math.abs(v) ** n;
+
+    for (let i = 0; i <= count; i++) {
+        const p = at(i);
+        const prev = at(i - 1);
+        const next = at(i + 1);
+        const len = Math.hypot(next.x - prev.x, next.y - prev.y);
+        const nx = (next.y - prev.y) / len;
+        const ny = -(next.x - prev.x) / len;
+        const u = i === 0 ? 1 : i === count ? 0 : clockAngle(p) / 360;
+        for (let k = 0; k <= RING; k++) {
+            const t = (k / RING) * Math.PI * 2;
+            const out = (power(Math.cos(t), 0.75) * spec.frameWidth) / 2;
+            const z = (power(Math.sin(t), 0.75) * spec.frameDepth) / 2;
+            const n = new THREE.Vector2(
+                power(Math.cos(t), 1.25) / spec.frameWidth,
+                power(Math.sin(t), 1.25) / spec.frameDepth
+            ).normalize();
+            position.push(p.x + nx * out, p.y + ny * out, z);
+            normal.push(nx * n.x, ny * n.x, n.y);
+            uv.push(u, 1 - k / RING);
+            if (i < count && k < RING) {
+                const a = i * (RING + 1) + k;
+                const b = a + RING + 1;
+                index.push(a, b, b + 1, a, b + 1, a + 1);
+            }
+        }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    return geometry;
+};
+
+/** เอ็นทุกเส้นสานขึ้น-ลงสลับกันที่จุดตัด */
+export const stringsGeometry = (spec: RacketSpec) => {
+    const lines = stringLines(spec);
+    const mains = lines.filter((l) => l.kind === "main");
+    const crosses = lines.filter((l) => l.kind === "cross");
+    const weave = (line: StringLine, others: StringLine[], own: number, phase: number) => {
+        const main = line.kind === "main";
+        const from = main ? line.from.y : line.from.x;
+        const to = main ? line.to.y : line.to.x;
+        const fixed = main ? line.from.x : line.from.y;
+        const vec = (s: number, z: number) => (main ? new THREE.Vector3(fixed, s, z) : new THREE.Vector3(s, fixed, z));
+        const knots = others
+            .map((o, j) => ({ s: main ? o.from.y : o.from.x, z: ((own + j) % 2 ? 1 : -1) * phase * STRING_RADIUS }))
+            .filter((k) => k.s > from + 4 && k.s < to - 4);
+        const curve = new THREE.CatmullRomCurve3([vec(from, 0), ...knots.map((k) => vec(k.s, k.z)), vec(to, 0)]);
+        return new THREE.TubeGeometry(curve, knots.length * 3, STRING_RADIUS, 6);
+    };
+    return mergeGeometries([
+        ...mains.map((l, i) => weave(l, crosses, i, 1)),
+        ...crosses.map((l, i) => weave(l, mains, i, -1)),
+    ]);
+};
+
+/** ปลอกตาไก่ที่โผล่พ้นขอบในของกรอบ */
+export const grommetsGeometry = (spec: RacketSpec) => {
+    const up = new THREE.Vector3(0, 1, 0);
+    const sleeve = (end: THREE.Vector3, inward: THREE.Vector3) =>
+        new THREE.CylinderGeometry(0.95, 1.3, 7, 10)
+            .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, inward))
+            .translate(end.x + inward.x * 3.5, end.y + inward.y * 3.5, 0);
+    return mergeGeometries(
+        stringLines(spec).flatMap((l) => {
+            const a = new THREE.Vector3(l.from.x, l.from.y, 0);
+            const b = new THREE.Vector3(l.to.x, l.to.y, 0);
+            const dir = b.clone().sub(a).normalize();
+            return [sleeve(a, dir), sleeve(b, dir.clone().negate())];
+        })
+    );
+};
+
+/** หมุนเส้นโปรไฟล์ [รัศมี, y] รอบแกนไม้ — เรียงจากล่างขึ้นบน */
+const lathe = (profile: [number, number][]) =>
+    new THREE.LatheGeometry(
+        profile.map(([r, y]) => new THREE.Vector2(r, y)),
+        40
+    );
+
+export const handleGeometries = (spec: RacketSpec) => {
+    const r = spec.shaftDiameter / 2;
+    const joint = -spec.headLength / 2;
+    const coneTop = joint - spec.shaftLength;
+    const gripTop = coneTop - spec.coneLength;
+    const end = gripTop - spec.gripLength;
+
+    const grip: [number, number][] = [[0, end], [14.5, end], [15.6, end + 2], [15.4, end + 8], [13.4, end + 16]];
+    // กริปพันทับกันเป็นชั้น ๆ
+    for (let y = end + 16; y < gripTop - 14; y += 13) grip.push([13.3, y + 0.6], [12.7, y + 12], [13.3, y + 12.8]);
+    grip.push([12.6, gripTop - 8], [12.2, gripTop - 7.9]);
+
+    return {
+        // คอไม้ผายเข้าหากรอบ
+        throat: lathe([[r + 0.05, joint - 46], [r + 0.35, joint - 26], [4.5, joint - 11], [5.6, joint - 4], [7.6, joint + 0.5], [9, joint + 3]]),
+        shaft: new THREE.CylinderGeometry(r, r, spec.shaftLength, 32, 1, true).translate(0, joint - spec.shaftLength / 2, 0),
+        cone: lathe([[10.6, gripTop], [9.8, gripTop + 6], [6.2, coneTop - 7], [5, coneTop - 1], [4.4, coneTop], [r, coneTop]]),
+        tape: lathe([[12.3, gripTop - 9], [11.6, gripTop + 3], [10.4, gripTop + 3]]),
+        grip: lathe(grip),
+    };
+};

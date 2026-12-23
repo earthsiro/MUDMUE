@@ -28,6 +28,7 @@ const Body = styled.div`
 
 const Stage = styled.div`
     ${cardSurface}
+    background: radial-gradient(circle at 50% 42%, ${color.page}, ${color.blobLilac});
     border-radius: ${radius.lg};
     height: min(68vh, 680px);
     min-height: 340px;
@@ -209,9 +210,9 @@ export const MudmueKhuengPage = () => {
                         <dt>ความยาวหัว</dt>
                         <dd>{mm(d.length)}</dd>
                     </Readout>
-                    <p>เส้นน้ำเงินคือทรงก่อนขึงเอ็น ตัวเลขเป็นขนาดจริงโดยประมาณ ไม่ได้คูณ 10</p>
+                    <p>เปิดขยาย ×10 จะมีเส้นน้ำเงินแสดงทรงก่อนขึงเอ็น ส่วนตัวเลขเป็นขนาดจริงโดยประมาณเสมอ</p>
                     <p>เป็นแบบจำลองไว้ดูแนวโน้ม ไม่ใช่ผลวัดการบีบของรุ่นนี้ ขนาดของ sweet spot เป็นภาพประกอบ</p>
-                    <p>ทรงหัวและลายเอ็นวัดจากรูปไม้จริงที่ขึง {spec.strungLbs} lbs ความหนากรอบและสีเป็นค่าประมาณ</p>
+                    <p>ทรงหัวและลายเอ็นวัดจากรูปไม้จริงที่ขึง {spec.strungLbs} lbs ความหนากรอบ สี และลายเป็นค่าประมาณ</p>
                 </Panel>
             </Body>
         </Page>
