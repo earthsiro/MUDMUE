@@ -10,6 +10,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { Point } from "../../helpers/khueng";
 import { canHit, dentProfile, impact } from "../../helpers/khuengImpact";
 import { createShuttlecock } from "./shuttlecock";
+import { createTensionDial } from "./tensionDial";
+import { dialValue, onDialTrack } from "../../helpers/khuengDial";
+import { LBS } from "./khuengControls";
 import { throatGeometry } from "./racketThroat";
 
 export type ViewName = "head" | "frame" | "shaft" | "whole" | "hit";
@@ -31,6 +34,20 @@ export interface SceneState {
     showSweetSpot: boolean;
     /** ความเร็วลูกเทียบกับไม้ตอนกระทบ (m/s) */
     hitSpeed: number;
+    /** วงแหวนปรับความตึงรอบหัวไม้ */
+    showDial?: boolean;
+}
+
+/** พื้นที่ขอบจอที่มีแผงลอยทับอยู่ (px) — ไม้จะจัดกลางส่วนที่เหลือ */
+export interface Inset {
+    top: number;
+    bottom: number;
+}
+
+/** ตำแหน่งบนจอ (px) ของสิ่งที่ป้าย HTML ไปเกาะ · null = ไม่ต้องแสดง */
+export interface Anchors {
+    dial: Point | null;
+    dent: Point | null;
 }
 
 const glowTexture = () => {
@@ -52,10 +69,14 @@ export interface SceneEvents {
     onTap: (p: Point) => void;
     /** ผู้ใช้หมุนหรือซูม — ใช้พาอีกจอขยับตาม */
     onCamera: (position: THREE.Vector3, target: THREE.Vector3) => void;
+    /** ลากวงแหวนไปค่าใหม่ */
+    onDial?: (lbs: number) => void;
+    /** เรียกหลังวาดทุกครั้ง */
+    onAnchors?: (anchors: Anchors) => void;
 }
 
 /** วาดเฉพาะตอนมีอะไรเปลี่ยน (หมุน/ปรับค่า/ย่อจอ/ลูกกระทบ) — ไม่กินแบตตอนอยู่นิ่ง */
-export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, onCamera }: SceneEvents) => {
+export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, onCamera, onDial, onAnchors }: SceneEvents) => {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -68,7 +89,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     controls.enablePan = false;
     controls.zoomToCursor = true; // ซูมเข้าหาจุดที่ชี้ ดูลายใกล้ ๆ ได้ทุกตำแหน่ง
     controls.minDistance = 60;
-    controls.maxDistance = 1800;
+    controls.maxDistance = 2600;
 
     /* แสงห้องจำลอง ให้ผิวเคลือบมีเงาสะท้อน */
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -121,6 +142,11 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     const shuttle = createShuttlecock();
     scene.add(shuttle.group);
 
+    const dial = createTensionDial();
+    dial.group.visible = false;
+    scene.add(dial.group);
+    let dentAt: THREE.Vector3 | null = null;
+
     const parts = handleGeometries(spec);
     add(parts.shaft, { map: maps.shaft, ...gloss });
     add(parts.cone, { map: maps.cone, ...gloss, side: THREE.DoubleSide });
@@ -145,20 +171,38 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     );
     scene.add(glow);
 
-    const render = () => renderer.render(scene, camera);
+    const onScreen = (p: THREE.Vector3): Point => {
+        const { x, y } = p.clone().project(camera);
+        return { x: ((x + 1) / 2) * host.clientWidth, y: ((1 - y) / 2) * host.clientHeight };
+    };
+    const render = () => {
+        renderer.render(scene, camera);
+        onAnchors?.({
+            dial: dial.group.visible ? onScreen(dial.handle) : null,
+            dent: dentAt && onScreen(dentAt),
+        });
+    };
     let following = false;
     controls.addEventListener("change", () => {
         render();
         if (!following) onCamera(camera.position, controls.target);
     });
 
+    let inset: Inset = { top: 0, bottom: 0 };
+    /** เลื่อนภาพให้กลางไม้อยู่กลางพื้นที่ที่ไม่โดนแผงทับ (px) */
+    let shift = 0;
+    const applyShift = (px: number) => {
+        shift = px;
+        const { clientWidth: w, clientHeight: h } = host;
+        camera.setViewOffset(w, h, 0, px, w, h);
+    };
     const resize = () => {
         const { clientWidth: w, clientHeight: h } = host;
         if (!w || !h) return;
         renderer.setSize(w, h);
         const reshaped = Math.abs(camera.aspect / (w / h) - 1) > 0.1;
         camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        applyShift(shift);
         if (reshaped) view(currentView); // สัดส่วนจอเปลี่ยน จัดให้ไม้อยู่ในกรอบใหม่
         else render();
     };
@@ -177,6 +221,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     const stopHit = () => {
         cancelAnimationFrame(frame);
         frame = 0;
+        dentAt = null;
         dent(0);
         headGroup.rotation.y = 0;
         shuttle.fade(0);
@@ -203,6 +248,8 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
             }
             const moment = motion.at(ms);
             dent(moment.strings, profile);
+            const deepest = ms >= motion.contactMs * 0.4 && ms < SHUTTLE_GONE_MS;
+            dentAt = deepest ? new THREE.Vector3(point.x, point.y, -moment.strings) : null;
             const settle = THREE.MathUtils.smoothstep(ms, SHUTTLE_GONE_MS, HIT_TO_MS);
             headGroup.rotation.y = THREE.MathUtils.degToRad(moment.twist) * (1 - settle);
             // ลูกถอยตามหน้าไม้ที่บิดจนกว่าจะหลุดออก
@@ -217,21 +264,63 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
 
     /* แตะเอ็น = ตีตรงนั้น · ลาก = หมุนตามเดิม */
     const { domElement } = renderer;
-    let down: { x: number; y: number; id: number } | undefined;
-    const onDown = (e: PointerEvent) => {
-        down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
-    };
-    const onUp = (e: PointerEvent) => {
-        const tapped = down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6;
-        down = undefined;
-        if (!tapped) return;
+    /** จุดบนระนาบหน้าไม้ที่นิ้วชี้อยู่ */
+    const pointAt = (e: PointerEvent) => {
         const box = domElement.getBoundingClientRect();
         const ray = new THREE.Raycaster();
         ray.setFromCamera(
             new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2),
             camera
         );
-        const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1)), new THREE.Vector3());
+        return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1)), new THREE.Vector3());
+    };
+
+    /* ลากวงแหวน — ดักก่อนถึงตัวหมุนกล้อง (ฟังที่กล่องแม่ช่วง capture) */
+    let dialPointer: number | undefined;
+    const turnDial = (e: PointerEvent) => {
+        const p = pointAt(e);
+        if (!p || !current) return;
+        const lbs = dialValue(p, LBS, current.mainLbs);
+        if (lbs !== current.mainLbs) onDial?.(lbs);
+    };
+    const onDialDown = (e: PointerEvent) => {
+        if (!dial.group.visible || !e.isPrimary || e.target !== domElement) return;
+        const p = pointAt(e);
+        if (!p || !onDialTrack(p, LBS)) return;
+        e.stopPropagation();
+        dialPointer = e.pointerId;
+        domElement.setPointerCapture(e.pointerId);
+        turnDial(e);
+    };
+    const onDialMove = (e: PointerEvent) => {
+        if (dialPointer === e.pointerId) {
+            e.stopPropagation();
+            turnDial(e);
+        } else if (dial.group.visible && e.pointerType === "mouse" && e.buttons === 0) {
+            const p = pointAt(e);
+            domElement.style.cursor = p && onDialTrack(p, LBS) ? "grab" : "";
+        }
+    };
+    const onDialEnd = (e: PointerEvent) => {
+        if (dialPointer !== e.pointerId) return;
+        e.stopPropagation();
+        dialPointer = undefined;
+    };
+    host.addEventListener("pointerdown", onDialDown, true);
+    host.addEventListener("pointermove", onDialMove, true);
+    host.addEventListener("pointerup", onDialEnd, true);
+    host.addEventListener("pointercancel", onDialEnd, true);
+
+    let down: { x: number; y: number; id: number } | undefined;
+    const onDown = (e: PointerEvent) => {
+        cancelAnimationFrame(tween); // ผู้ใช้จับไม้แล้ว ไม่แย่งกล้อง
+        down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
+    };
+    const onUp = (e: PointerEvent) => {
+        const tapped = down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6;
+        down = undefined;
+        if (!tapped) return;
+        const p = pointAt(e);
         if (p && canHit(spec, p)) onTap({ x: p.x, y: p.y });
     };
     domElement.addEventListener("pointerdown", onDown);
@@ -253,6 +342,9 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
         // ที่ขนาดจริงเส้นนี้แทบทับกรอบพอดี มีแต่จะบังลาย
         ghost.visible = s.exaggeration > 1;
 
+        dial.group.visible = !!s.showDial;
+        dial.set(s.mainLbs);
+
         const spot = sweetSpot(spec, s.mainLbs, s.crossLbs);
         glow.visible = s.showSweetSpot;
         glow.position.set(0, spot.y, 1.2);
@@ -260,26 +352,67 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
         render();
     };
 
-    const view = (name: ViewName) => {
+    let tween = 0;
+    const view = (name: ViewName, animate = false) => {
         currentView = name;
-        // จอแคบ: ถอยกล้องให้เห็นครบทั้งความกว้าง
-        const back = name === "head" || name === "hit" ? Math.max(1, 0.8 / camera.aspect) : 1;
         const below = spec.headLength / 2;
         const facing = THREE.MathUtils.degToRad(art.shaftFacing);
         const middle = -(spec.shaftLength + spec.coneLength + spec.gripLength) / 2;
-        // [จุดที่มอง, ระยะกล้องจากจุดนั้น]
-        const views: Record<ViewName, [[number, number, number], [number, number, number]]> = {
-            head: [[0, 0, 0], [70, 0, 560]],
+        const dialled = !!current?.showDial;
+        // [จุดที่มอง, ระยะกล้องจากจุดนั้น, กว้าง×สูงที่ต้องเห็นครบ (mm)]
+        const views: Record<ViewName, [[number, number, number], [number, number, number], [number, number]?]> = {
+            head: dialled ? [[0, 24, 0], [0, 0, 560], [356, 300]] : [[0, 0, 0], [70, 0, 560], [240, 300]],
             frame: [[spec.headWidth * 0.42, -spec.headLength * 0.2, 0], [60, -10, 170]],
             shaft: [[0, -below - spec.shaftLength * 0.5, 0], [336 * Math.sin(facing), 0, 336 * Math.cos(facing)]],
-            whole: [[0, middle, 0], [180, 0, 1400]],
-            hit: [[0, 0, 15], [470, -110, 235]],
+            whole: [[0, middle, 0], [180, 0, 1400], [240, 740]],
+            hit: [[0, 0, 15], [470, -110, 235], [230, 288]],
         };
-        const [target, offset] = views[name];
-        controls.target.set(...target);
-        camera.position.set(...target).add(new THREE.Vector3(...offset).multiplyScalar(back));
-        controls.update();
-        render();
+        const [at, from, box] = views[name];
+        const target = new THREE.Vector3(...at);
+        const offset = new THREE.Vector3(...from);
+        if (box) {
+            const seen = 2 * offset.length() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            const free = 1 - (inset.top + inset.bottom) / Math.max(1, host.clientHeight);
+            offset.multiplyScalar(Math.max(box[1] / (seen * Math.max(0.3, free)), box[0] / (seen * camera.aspect)));
+        }
+
+        cancelAnimationFrame(tween);
+        const goal = (inset.bottom - inset.top) / 2;
+        const startShift = shift;
+        const place = (t: THREE.Vector3, o: THREE.Vector3, px: number) => {
+            applyShift(px);
+            controls.target.copy(t);
+            camera.position.copy(t).add(o);
+            controls.update();
+            render();
+        };
+        if (!animate) return place(target, offset, goal);
+
+        /* โคจรไปหามุมใหม่ ไม่ตัดผ่านตัวไม้ */
+        const startTarget = controls.target.clone();
+        const a = new THREE.Spherical().setFromVector3(camera.position.clone().sub(startTarget));
+        const b = new THREE.Spherical().setFromVector3(offset);
+        const turn = THREE.MathUtils.euclideanModulo(b.theta - a.theta + Math.PI, Math.PI * 2) - Math.PI;
+        let start: number | undefined;
+        const step = (now: number) => {
+            start ??= now;
+            const t = Math.min(1, (now - start) / 700);
+            const k = 1 - (1 - t) ** 4;
+            const { lerp } = THREE.MathUtils;
+            place(
+                startTarget.clone().lerp(target, k),
+                new THREE.Vector3().setFromSphericalCoords(lerp(a.radius, b.radius, k), lerp(a.phi, b.phi, k), a.theta + turn * k),
+                lerp(startShift, goal, k)
+            );
+            if (t < 1) tween = requestAnimationFrame(step);
+        };
+        tween = requestAnimationFrame(step);
+    };
+
+    const setInset = (next: Inset, animate = false) => {
+        if (next.top === inset.top && next.bottom === inset.bottom) return;
+        inset = next;
+        view(currentView, animate);
     };
 
     const follow = (position: THREE.Vector3, target: THREE.Vector3) => {
@@ -302,6 +435,12 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
 
     const dispose = () => {
         cancelAnimationFrame(frame);
+        cancelAnimationFrame(tween);
+        host.removeEventListener("pointerdown", onDialDown, true);
+        host.removeEventListener("pointermove", onDialMove, true);
+        host.removeEventListener("pointerup", onDialEnd, true);
+        host.removeEventListener("pointercancel", onDialEnd, true);
+        dial.dispose();
         observer.disconnect();
         controls.dispose();
         scene.traverse((o) => {
@@ -317,5 +456,5 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
         renderer.domElement.remove();
     };
 
-    return { update, view, hit, follow, dispose };
+    return { update, view, hit, follow, setInset, dispose };
 };

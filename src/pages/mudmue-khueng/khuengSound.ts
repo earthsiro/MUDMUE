@@ -9,8 +9,7 @@ export const silence = () => {
     playing = [];
 };
 
-/** เสียงตีสังเคราะห์: หัวคอร์กกระทบสั้น ๆ + เอ็นก้องตามความตึง (เล่นความเร็วจริง ไม่ได้ช้าตามภาพ) */
-export const playHit = (lbs: number, strength: number, delay: number) => {
+const play = (lbs: number, strength: number, delay: number, cork: boolean) => {
     try {
         context ??= new AudioContext();
     } catch {
@@ -46,6 +45,7 @@ export const playHit = (lbs: number, strength: number, delay: number) => {
         tone.stop(at + seconds);
     });
 
+    if (!cork) return;
     const length = Math.round(ctx.sampleRate * 0.03);
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -58,4 +58,13 @@ export const playHit = (lbs: number, strength: number, delay: number) => {
     filter.Q.value = 0.7;
     thud.connect(filter).connect(envelope(0.9, 0.03));
     thud.start(at);
+};
+
+/** เสียงตีสังเคราะห์: หัวคอร์กกระทบสั้น ๆ + เอ็นก้องตามความตึง (เล่นความเร็วจริง ไม่ได้ช้าตามภาพ) */
+export const playHit = (lbs: number, strength: number, delay: number) => play(lbs, strength, delay, true);
+
+/** ดีดเอ็นเบา ๆ ให้ได้ยินว่าความตึงนี้เสียงประมาณไหน */
+export const pluck = (lbs: number) => {
+    silence();
+    play(lbs, 0, 0, false);
 };

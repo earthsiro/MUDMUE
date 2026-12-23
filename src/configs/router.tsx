@@ -101,6 +101,13 @@ export const routes = [
           Component: (await import("../pages/mudmue-khueng/MudmueKhuengPage")).MudmueKhuengPage,
         }),
       },
+      // หน้าทดลอง: เมนูแบบใหม่ (ไม้เต็มจอ + วงแหวนความตึง) — ถ้าเลือกแบบนี้ค่อยย้ายไปแทน /khueng
+      {
+        path: "khueng/next",
+        lazy: async () => ({
+          Component: (await import("../pages/mudmue-khueng/KhuengNextPage")).KhuengNextPage,
+        }),
+      },
       {
         path: "chop",
         element: <MudmueChopPage />,

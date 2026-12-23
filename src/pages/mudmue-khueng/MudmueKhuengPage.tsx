@@ -1,5 +1,6 @@
 import { Body, HitButton, Page, Panel, Readout, Select, Stages, Toggle, Toggles } from "./khueng.styles";
 import { HIT_DELAY_S, SLOW_MOTION } from "./racketScene";
+import { LBS, SECOND_SOUND_S, SHOTS, mm } from "./khuengControls";
 import { frameDeform, sweetSpot } from "../../helpers/khueng";
 import { playHit, silence } from "./khuengSound";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,19 +22,6 @@ const VIEWS: { name: ViewName; label: string }[] = [
     { name: "whole", label: "ทั้งอัน" },
     { name: "hit", label: "จังหวะตี" },
 ];
-
-/** ความเร็วลูกเทียบกับไม้ (m/s) — ค่าสมมติให้เห็นความต่าง */
-const SHOTS = [
-    { speed: 10, label: "แตะเบา" },
-    { speed: 25, label: "ตีโด่ง" },
-    { speed: 40, label: "ตบ" },
-];
-
-const LBS = { min: 18, max: 35, step: 0.5 };
-/** เสียงของ B ตามหลัง A ให้หูแยกออก (วินาที) */
-const SECOND_SOUND_S = 0.6;
-
-const mm = (v: number) => `${v > 0.005 ? "+" : ""}${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2)} mm`;
 
 /** MUDMUE Khueng (ขึง) — ดูไม้ 3D ปรับความตึงเอ็น แล้วปล่อยลูกกระทบ */
 export const MudmueKhuengPage = () => {
