@@ -1,13 +1,13 @@
 import * as THREE from "three";
 
+import { FRAME_WALL, hoopPosition } from "./racketTextures";
 import { headOutline, stringLines } from "../../helpers/khueng";
 
 import type { RacketSpec } from "../../configs/khuengRackets";
 import type { StringLine } from "../../helpers/khueng";
-import { clockAngle } from "./racketTextures";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-const RING = 24;
+const RING = 48;
 const STRING_RADIUS = 0.34;
 
 /** กรอบหน้าตัดเหลี่ยมมน พร้อม UV สำหรับลาย — เริ่มจากยอดหัว วนทวนเข็ม */
@@ -21,6 +21,14 @@ export const frameGeometry = (spec: RacketSpec) => {
     const uv: number[] = [];
     const index: number[] = [];
     const power = (v: number, n: number) => Math.sign(v) * Math.abs(v) ** n;
+    /** แนวตั้งของ texture ที่มุม t ของหน้าตัด (0 = กลางผนังนอก, π = กลางผนังใน) */
+    const wallEnd = Math.PI * 0.2;
+    const across = (t: number): number => {
+        if (t > Math.PI) return 1 - across(Math.PI * 2 - t);
+        if (t <= wallEnd) return (t / wallEnd) * FRAME_WALL;
+        const edge = Math.cos(wallEnd) ** 0.75;
+        return FRAME_WALL + ((edge - power(Math.cos(t), 0.75)) / (edge + 1)) * (0.5 - FRAME_WALL);
+    };
 
     for (let i = 0; i <= count; i++) {
         const p = at(i);
@@ -29,10 +37,13 @@ export const frameGeometry = (spec: RacketSpec) => {
         const len = Math.hypot(next.x - prev.x, next.y - prev.y);
         const nx = (next.y - prev.y) / len;
         const ny = -(next.x - prev.x) / len;
-        const u = i === 0 ? 1 : i === count ? 0 : clockAngle(p) / 360;
+        const u = i === 0 ? 1 : i === count ? 0 : hoopPosition(spec, p);
         for (let k = 0; k <= RING; k++) {
             const t = (k / RING) * Math.PI * 2;
-            const out = (power(Math.cos(t), 0.75) * spec.frameWidth) / 2;
+            // ร่องเอ็นที่ผนังนอก
+            const fromWall = Math.min(t, Math.PI * 2 - t);
+            const groove = 0.7 * Math.exp(-((fromWall / 0.2) ** 4));
+            const out = (power(Math.cos(t), 0.75) * spec.frameWidth) / 2 - groove;
             const z = (power(Math.sin(t), 0.75) * spec.frameDepth) / 2;
             const n = new THREE.Vector2(
                 power(Math.cos(t), 1.25) / spec.frameWidth,
@@ -40,7 +51,7 @@ export const frameGeometry = (spec: RacketSpec) => {
             ).normalize();
             position.push(p.x + nx * out, p.y + ny * out, z);
             normal.push(nx * n.x, ny * n.x, n.y);
-            uv.push(u, 1 - k / RING);
+            uv.push(u, 1 - across(t));
             if (i < count && k < RING) {
                 const a = i * (RING + 1) + k;
                 const b = a + RING + 1;
@@ -92,6 +103,25 @@ export const grommetsGeometry = (spec: RacketSpec) => {
             const b = new THREE.Vector3(l.to.x, l.to.y, 0);
             const dir = b.clone().sub(a).normalize();
             return [sleeve(a, dir), sleeve(b, dir.clone().negate())];
+        })
+    );
+};
+
+/** แผ่นรองตาไก่ที่นูนออกมาใต้กรอบ สองข้างของคอไม้ */
+export const bumpersGeometry = (spec: RacketSpec) => {
+    const outline = headOutline(spec, 720);
+    const y0 = outline.length * 0.75; // โคนหัว
+    return mergeGeometries(
+        [-19, -11, 11, 19].map((deg) => {
+            const i = Math.round(y0 + deg * 2);
+            const p = outline[i];
+            const q = outline[i + 1];
+            const angle = Math.atan2(q.y - p.y, q.x - p.x);
+            const drop = spec.frameWidth / 2 - 0.2;
+            return new THREE.SphereGeometry(1, 20, 12)
+                .scale(6, 2, 3)
+                .rotateZ(angle)
+                .translate(p.x + Math.sin(angle) * drop, p.y - Math.cos(angle) * drop, 0);
         })
     );
 };

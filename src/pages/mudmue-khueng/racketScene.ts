@@ -2,11 +2,13 @@ import * as THREE from "three";
 
 import { coneTexture, frameTexture, shaftTexture } from "./racketTextures";
 import { deformPoint, headOutline, shapeDeform, stringLines, sweetSpot } from "../../helpers/khueng";
-import { frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
+import { bumpersGeometry, frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
 
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { RacketSpec } from "../../configs/khuengRackets";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+export type ViewName = "head" | "frame" | "shaft" | "whole";
 
 export interface SceneState {
     mainLbs: number;
@@ -41,10 +43,10 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 10, 5000);
-    camera.position.set(90, 0, 620);
-    const controls = new OrbitControls(camera, renderer.domElement);
+        const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.minDistance = 250;
+    controls.zoomToCursor = true; // ซูมเข้าหาจุดที่ชี้ ดูลายใกล้ ๆ ได้ทุกตำแหน่ง
+    controls.minDistance = 60;
     controls.maxDistance = 1800;
 
     /* แสงห้องจำลอง ให้ผิวเคลือบมีเงาสะท้อน */
@@ -61,7 +63,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
 
     const { art } = spec;
     const maps = {
-        frame: frameTexture(spec, stringLines(spec).flatMap((l) => [l.from, l.to]), renderer),
+        frame: frameTexture(spec, stringLines(spec).flatMap((l) => [l.from, l.to]), renderer, () => render()),
         shaft: shaftTexture(spec, renderer),
         cone: coneTexture(spec, renderer),
     };
@@ -77,6 +79,7 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
         add(frameGeometry(spec), { map: maps.frame, ...gloss }),
         add(stringsGeometry(spec), { color: art.strings, roughness: 0.45 }),
         add(grommetsGeometry(spec), { color: "#0e0e10", roughness: 0.6 }),
+        add(bumpersGeometry(spec), { color: "#0e0e10", roughness: 0.5 }),
     ].map((mesh) => {
         const position = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
         return { position, base: Float32Array.from(position.array), geometry: mesh.geometry };
@@ -142,11 +145,19 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec) => {
         render();
     };
 
-    /** หัวไม้ / ทั้งอัน */
-    const view = (whole: boolean) => {
-        const y = whole ? -(spec.shaftLength + spec.coneLength + spec.gripLength) / 2 : 0;
-        controls.target.set(0, y, 0);
-        camera.position.set(whole ? 200 : 90, y, whole ? 1450 : 620);
+    const view = (name: ViewName) => {
+        const below = spec.headLength / 2;
+        const middle = -(spec.shaftLength + spec.coneLength + spec.gripLength) / 2;
+        // [จุดที่มอง, ระยะกล้องจากจุดนั้น]
+        const views: Record<ViewName, [[number, number, number], [number, number, number]]> = {
+            head: [[0, 0, 0], [70, 0, 560]],
+            frame: [[spec.headWidth * 0.42, -spec.headLength * 0.2, 0], [60, -10, 170]],
+            shaft: [[0, -below - spec.shaftLength * 0.5, 0], [270, 0, 200]],
+            whole: [[0, middle, 0], [180, 0, 1400]],
+        };
+        const [target, offset] = views[name];
+        controls.target.set(...target);
+        camera.position.set(...target).add(new THREE.Vector3(...offset));
         controls.update();
         render();
     };

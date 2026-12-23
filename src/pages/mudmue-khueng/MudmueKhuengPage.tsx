@@ -2,7 +2,7 @@ import { cardSurface, color, focusRing, layout, radius, tap } from "../../styles
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "../../components/PageHeader";
-import type { SceneState } from "./racketScene";
+import type { SceneState, ViewName } from "./racketScene";
 import { createRacketScene } from "./racketScene";
 import { frameDeform } from "../../helpers/khueng";
 import { khuengRackets } from "../../configs/khuengRackets";
@@ -112,6 +112,13 @@ const Readout = styled.dl`
     }
 `;
 
+const VIEWS: { name: ViewName; label: string }[] = [
+    { name: "head", label: "หัวไม้" },
+    { name: "frame", label: "ลายกรอบ" },
+    { name: "shaft", label: "ก้าน" },
+    { name: "whole", label: "ทั้งอัน" },
+];
+
 const mm = (v: number) => `${v > 0.005 ? "+" : ""}${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2)} mm`;
 
 /** MUDMUE Khueng (ขึง) — ต้นแบบ: ดูไม้ 3D แล้วปรับความตึงเอ็น */
@@ -120,7 +127,7 @@ export const MudmueKhuengPage = () => {
     const host = useRef<HTMLDivElement>(null);
     const scene = useRef<ReturnType<typeof createRacketScene>>();
     const [failed, setFailed] = useState(false);
-    const [whole, setWhole] = useState(false);
+    const [view, setView] = useState<ViewName>("head");
     const [state, setState] = useState<SceneState>({
         mainLbs: spec.strungLbs,
         crossLbs: spec.strungLbs,
@@ -141,7 +148,7 @@ export const MudmueKhuengPage = () => {
     }, [spec]);
 
     useEffect(() => scene.current?.update(state), [state, spec]);
-    useEffect(() => scene.current?.view(whole), [whole, spec]);
+    useEffect(() => scene.current?.view(view), [view, spec]);
 
     const set = (patch: Partial<SceneState>) => setState((s) => ({ ...s, ...patch }));
     const d = frameDeform(state.mainLbs, state.crossLbs);
@@ -196,9 +203,20 @@ export const MudmueKhuengPage = () => {
                         >
                             Sweet spot
                         </Toggle>
-                        <Toggle aria-pressed={whole} onClick={() => setWhole(!whole)}>
-                            ดูทั้งอัน
-                        </Toggle>
+                    </Toggles>
+                    <Toggles role="group" aria-label="มุมมอง">
+                        {VIEWS.map((v) => (
+                            <Toggle
+                                key={v.name}
+                                aria-pressed={view === v.name}
+                                onClick={() => {
+                                    setView(v.name);
+                                    scene.current?.view(v.name); // กดซ้ำ = กลับมุมตั้งต้นหลังหมุนเอง
+                                }}
+                            >
+                                {v.label}
+                            </Toggle>
+                        ))}
                     </Toggles>
                     <Readout>
                         <dt>กว้างช่วงบน</dt>
