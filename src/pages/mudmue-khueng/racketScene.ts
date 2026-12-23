@@ -1,19 +1,16 @@
 import * as THREE from "three";
 
-import { coneTexture, flakeTexture, frameTexture, gripTexture, shaftTexture } from "./racketTextures";
 import { deformPoint, headOutline, shapeDeform, sweetSpot } from "../../helpers/khueng";
-import { bumpersGeometry, eyeletsGeometry, frameGeometry, grommetsGeometry, handleGeometries, stringsGeometry } from "./racketGeometry";
+import { createRacketModel, createRenderer, disposeMeshes, lightRoom } from "./racketModel";
 
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { RacketSpec } from "../../configs/khuengRackets";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Point } from "../../helpers/khueng";
 import { canHit, dentProfile, impact } from "../../helpers/khuengImpact";
 import { createShuttlecock } from "./shuttlecock";
 import { createTensionDial } from "./tensionDial";
 import { dialValue, onDialTrack } from "../../helpers/khuengDial";
 import { LBS } from "./khuengControls";
-import { throatGeometry } from "./racketThroat";
 
 export type ViewName = "head" | "frame" | "shaft" | "whole" | "hit";
 
@@ -77,11 +74,7 @@ export interface SceneEvents {
 
 /** วาดเฉพาะตอนมีอะไรเปลี่ยน (หมุน/ปรับค่า/ย่อจอ/ลูกกระทบ) — ไม่กินแบตตอนอยู่นิ่ง */
 export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, onCamera, onDial, onAnchors }: SceneEvents) => {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.85;
-    host.appendChild(renderer.domElement);
+    const renderer = createRenderer(host);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 10, 5000);
@@ -91,53 +84,17 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     controls.minDistance = 60;
     controls.maxDistance = 2600;
 
-    /* แสงห้องจำลอง ให้ผิวเคลือบมีเงาสะท้อน */
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const environment = pmrem.fromScene(room, 0.03);
-    room.dispose();
-    pmrem.dispose();
-    scene.environment = environment.texture;
-    scene.environmentIntensity = 0.8;
-    const key = new THREE.DirectionalLight(0xffffff, 1.3);
-    key.position.set(200, 300, 500);
-    scene.add(key);
-
+    const environment = lightRoom(scene, renderer);
     const { art } = spec;
-    const maps = {
-        frame: frameTexture(spec, renderer, () => render()),
-        shaft: shaftTexture(spec, renderer),
-        cone: coneTexture(spec, renderer),
-        grip: gripTexture(spec, renderer),
-        flake: flakeTexture(),
-    };
-    // เกล็ดขนาดราว 0.1 mm รอบกรอบ
-    maps.flake.repeat.set(56, 3);
-    /** หัวไม้ทั้งชุด — บิดรอบแกนก้านได้ */
-    const headGroup = new THREE.Group();
-    scene.add(headGroup);
-    const add = (geometry: THREE.BufferGeometry, material: THREE.MeshPhysicalMaterialParameters) => {
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ roughness: 0.4, ...material }));
-        scene.add(mesh);
-        return mesh;
-    };
-    const gloss = { clearcoat: 0.7, clearcoatRoughness: 0.18 };
-    const metallic = { roughness: 0.5, metalness: 0.55, roughnessMap: maps.flake, metalnessMap: maps.flake, clearcoat: 1, clearcoatRoughness: 0.1 };
+    const model = createRacketModel(spec, renderer, () => render());
+    const { headGroup } = model;
+    scene.add(model.group);
 
     /* ส่วนหัวขยับตามความตึง — เก็บตำแหน่งตั้งต้นไว้คำนวณใหม่ทุกครั้ง */
-    const head = [
-        add(frameGeometry(spec), { map: maps.frame, ...metallic }),
-        add(stringsGeometry(spec), { color: art.strings, roughness: 0.45 }),
-        add(grommetsGeometry(spec), { color: art.grommets ?? "#0e0e10", roughness: 0.6 }),
-        add(throatGeometry(spec), { color: art.frameBase, ...metallic }),
-        add(eyeletsGeometry(spec), { color: art.grommets ?? "#17171a", roughness: 0.42 }),
-        add(bumpersGeometry(spec), { color: "#0e0e10", roughness: 0.5 }),
-    ].map((mesh) => {
-        headGroup.add(mesh); // ย้ายจากฉากมาอยู่ในชุดหัวไม้
+    const head = model.head.map((mesh) => {
         const position = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
         return { position, base: Float32Array.from(position.array), geometry: mesh.geometry };
     });
-
     const strings = head[1];
     const shuttle = createShuttlecock();
     scene.add(shuttle.group);
@@ -146,12 +103,6 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
     dial.group.visible = false;
     scene.add(dial.group);
     let dentAt: THREE.Vector3 | null = null;
-
-    const parts = handleGeometries(spec);
-    add(parts.shaft, { map: maps.shaft, ...gloss });
-    add(parts.cone, { map: maps.cone, ...gloss, side: THREE.DoubleSide });
-    add(parts.tape, { color: art.tape, roughness: 0.35, side: THREE.DoubleSide });
-    add(parts.grip, { map: maps.grip, roughness: 0.9, side: THREE.DoubleSide });
 
     /* เงาทรงเดิมก่อนขึงเอ็น */
     const ghost = new THREE.LineLoop(
@@ -443,13 +394,8 @@ export const createRacketScene = (host: HTMLElement, spec: RacketSpec, { onTap, 
         dial.dispose();
         observer.disconnect();
         controls.dispose();
-        scene.traverse((o) => {
-            if (o instanceof THREE.Mesh || o instanceof THREE.LineLoop) {
-                o.geometry.dispose();
-                (o.material as THREE.Material).dispose();
-            }
-        });
-        Object.values(maps).forEach((m) => m.dispose());
+        disposeMeshes(scene);
+        model.dispose();
         environment.dispose();
         glowMap.dispose();
         renderer.dispose();

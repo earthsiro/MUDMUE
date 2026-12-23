@@ -1,164 +1,335 @@
-import { cardSurface, color, focusRing, layout, radius, tap } from "../../styles/theme";
-import styled, { css } from "styled-components";
+import { color, focusRing, glass, radius, shadow, tap } from "../../styles/theme";
 
-export const Page = styled.div`
-    width: 100%;
-    max-width: ${layout.pageMax};
-    margin: 0 auto;
-`;
+import { media } from "../../styles/breakpoints";
+import styled from "styled-components";
 
-export const Body = styled.div`
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    align-items: start;
-    gap: 16px;
-    padding: 0 24px 24px;
-
-    @media (max-width: 860px) {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 0 16px 16px;
-    }
-`;
-
-/** หนึ่งหรือสองจอ — จอมือถือวางซ้อนบนล่าง */
-export const Stages = styled.div<{ $split: boolean }>`
-    display: grid;
-    gap: 12px;
-    height: min(68vh, 680px);
-    min-height: 340px;
-    scroll-margin-top: 88px;
-    grid-template-columns: ${({ $split }) => ($split ? "1fr 1fr" : "1fr")};
-
-    @media (min-width: 861px) {
-        position: sticky;
-        top: 96px;
-    }
-    @media (max-width: 860px) {
-        grid-template-columns: 1fr;
-        ${({ $split }) =>
-            $split &&
-            css`
-                height: min(88vh, 760px);
-                grid-template-rows: 1fr 1fr;
-            `}
-    }
-`;
-
-export const Panel = styled.div`
-    ${cardSurface}
-    border-radius: ${radius.lg};
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+export const Room = styled.main`
+    position: relative;
+    height: calc(100dvh - 78px); /* หักแถบเมนูบน */
+    min-height: 480px;
+    overflow: hidden;
     color: ${color.ink};
+`;
 
-    h2 {
-        margin: 8px 0 0;
-        padding-top: 16px;
-        border-top: 1px solid ${color.lineStrong};
-        font-size: 16px;
+export const Rackets = styled.div<{ $split: boolean; $hidden: boolean }>`
+    visibility: ${({ $hidden }) => ($hidden ? "hidden" : "visible")};
+    position: absolute;
+    inset: 0;
+    margin: 0 auto;
+    max-width: ${({ $split }) => ($split ? "920px" : "none")};
+    display: grid;
+    grid-template-columns: ${({ $split }) => ($split ? "1fr 1fr" : "1fr")};
+`;
+
+const panel = `
+    background: ${glass.bg};
+    border: 1px solid ${glass.border};
+    -webkit-backdrop-filter: ${glass.blur};
+    backdrop-filter: ${glass.blur};
+    box-shadow: ${shadow.card};
+`;
+
+export const Top = styled.div`
+    position: absolute;
+    z-index: 2;
+    top: 10px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+
+    & > * {
+        pointer-events: auto;
     }
-    label {
-        display: block;
-        font-size: 14px;
+    ${media.mobile} {
+        left: 10px;
+        right: 10px;
+    }
+`;
+
+/** ‹ ชื่อไม้ › */
+export const Picker = styled.div`
+    ${panel}
+    display: flex;
+    align-items: center;
+    border-radius: ${radius.pill};
+
+    ${media.mobile} {
+        width: 100%;
+    }
+`;
+
+export const NameButton = styled.button`
+    flex: 1;
+    min-width: 0;
+    min-height: ${tap};
+    padding: 0 8px;
+    border: 0;
+    border-radius: ${radius.sm};
+    background: transparent;
+    color: ${color.ink};
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: ${focusRing};
+    }
+`;
+
+export const RoundButton = styled.button`
+    display: grid;
+    place-items: center;
+    width: ${tap};
+    height: ${tap};
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: ${color.ink};
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.12s ease-out;
+
+    &:active {
+        transform: scale(0.94);
+    }
+    &:focus-visible {
+        outline: ${focusRing};
+    }
+    &:disabled {
+        color: ${color.disabledInk};
+        cursor: default;
+    }
+    @media (hover: hover) {
+        &:hover:not(:disabled) {
+            background: ${glass.hover};
+        }
+    }
+`;
+
+export const Corner = styled.div`
+    display: flex;
+    gap: 8px;
+`;
+
+export const Chip = styled.button`
+    min-height: ${tap};
+    padding: 0 16px;
+    border-radius: ${radius.pill};
+    border: 1px solid ${color.lineStrong};
+    background: ${glass.bgStrong};
+    color: ${color.ink};
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.12s ease-out;
+
+    &[aria-pressed="true"] {
+        border-color: ${color.primary};
+        background: ${color.primaryTint};
+        color: ${color.primaryActive};
         font-weight: 600;
     }
-    input[type="range"] {
-        width: 100%;
-        height: ${tap};
-        accent-color: ${color.primary};
+    &:active {
+        transform: scale(0.97);
     }
+    &:focus-visible {
+        outline: ${focusRing};
+        outline-offset: 2px;
+    }
+    @media (hover: hover) {
+        &:hover {
+            border-color: ${color.lineHover};
+        }
+    }
+`;
+
+export const MainAction = styled(Chip)`
+    border-color: ${color.primary};
+    background: ${color.primary};
+    color: ${color.onPrimary};
+    font-weight: 700;
+
+    @media (hover: hover) {
+        &:hover {
+            background: ${color.primaryHover};
+        }
+    }
+`;
+
+export const Dock = styled.section`
+    ${panel}
+    background: ${glass.bgStrong};
+    position: absolute;
+    z-index: 2;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: min(660px, calc(100% - 20px));
+    padding: 8px 8px 14px;
+    border-radius: ${radius.xl};
+
+    ${media.mobile} {
+        bottom: 10px;
+    }
+`;
+
+export const Modes = styled.div`
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+
+    button {
+        min-height: ${tap};
+        padding: 0 4px;
+        border: 0;
+        border-radius: ${radius.pill};
+        background: transparent;
+        color: ${color.muted};
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+        transition: background-color 0.16s ease-out, color 0.16s ease-out;
+    }
+    button[aria-pressed="true"] {
+        background: ${color.ink};
+        color: ${color.onPrimary};
+        font-weight: 600;
+    }
+    button:focus-visible {
+        outline: ${focusRing};
+        outline-offset: 2px;
+    }
+`;
+
+export const Tools = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 10px 0;
+
     p {
         margin: 0;
         font-size: 13px;
         color: ${color.muted};
     }
-`;
-
-const field = css`
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    height: ${tap};
-    margin-top: 6px;
-    padding: 0 12px;
-    border-radius: ${radius.md};
-    border: 1px solid ${color.lineStrong};
-    background: ${color.surface};
-    color: ${color.ink};
-    font: inherit;
-    font-size: 16px;
-
-    &:focus-visible {
+    label {
+        font-size: 14px;
+        font-weight: 600;
+    }
+    input[type="date"] {
+        height: ${tap};
+        margin-left: 10px;
+        padding: 0 10px;
+        border: 1px solid ${color.inputBorder};
+        border-radius: ${radius.md};
+        background: ${color.surface};
+        color: ${color.ink};
+        font: inherit;
+        font-size: 16px;
+    }
+    input[type="date"]:focus-visible {
         outline: ${focusRing};
-        outline-offset: 2px;
     }
 `;
 
-export const Select = styled.select`
-    ${field}
-    cursor: pointer;
-`;
-
-export const DateInput = styled.input`
-    ${field}
-`;
-
-export const Toggles = styled.div`
+export const Row = styled.div`
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
 `;
 
-export const Toggle = styled.button`
-    min-height: ${tap};
-    padding: 0 16px;
-    border-radius: ${radius.pill};
+/** ชื่อไม้ทุกอัน — จอมือถือซ่อน เพราะปัดชั้นหรือกดลูกศรข้างชื่อได้ */
+export const ShelfNames = styled(Row)`
+    ${media.mobile} {
+        display: none;
+    }
+`;
+
+export const Slider = styled.label`
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+
+    input {
+        width: 100%;
+        height: ${tap};
+        margin: 0;
+        accent-color: ${color.primary};
+        cursor: pointer;
+    }
+`;
+
+export const Stepper = styled.div`
+    display: flex;
+    align-items: center;
     border: 1px solid ${color.lineStrong};
-    background: ${color.surface};
-    color: ${color.ink};
-    font: inherit;
+    border-radius: ${radius.pill};
+    background: ${glass.bgStrong};
     font-size: 14px;
-    cursor: pointer;
+    font-variant-numeric: tabular-nums;
 
-    &[aria-pressed="true"] {
-        background: ${color.primary};
-        border-color: ${color.primary};
-        color: ${color.onPrimary};
-    }
-    &:focus-visible {
-        outline: ${focusRing};
-        outline-offset: 2px;
+    span {
+        min-width: 108px;
+        text-align: center;
     }
 `;
 
-export const HitButton = styled(Toggle)`
-    background: ${color.primary};
-    border-color: ${color.primary};
-    color: ${color.onPrimary};
-    font-weight: 600;
-`;
+export const Facts = styled.dl`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 20px;
+    margin: 0;
+    font-size: 13px;
 
-export const Readout = styled.table`
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-
-    th {
-        padding: 2px 0;
-        text-align: left;
-        font-weight: 400;
+    div {
+        display: flex;
+        gap: 6px;
     }
-    thead th {
-        font-weight: 600;
+    dt {
+        color: ${color.muted};
     }
-    td,
-    thead th + th {
-        padding: 2px 0 2px 12px;
-        text-align: right;
-        font-weight: 600;
+    dd {
+        margin: 0;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap;
     }
+`;
+
+/** A/B เหนือไม้แต่ละอันตอนเทียบ */
+export const SideTag = styled.strong<{ $right: boolean }>`
+    position: absolute;
+    z-index: 1;
+    left: ${({ $right }) => ($right ? "75%" : "25%")};
+    transform: translateX(-50%);
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+`;
+
+export const Sources = styled.ul`
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
+    font-size: 15px;
+    line-height: 1.6;
 `;

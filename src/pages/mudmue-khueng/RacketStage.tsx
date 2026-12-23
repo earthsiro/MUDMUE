@@ -1,21 +1,14 @@
-import { cardSurface, color, radius, shadow } from "../../styles/theme";
+import { color, radius, shadow } from "../../styles/theme";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import type { Point } from "../../helpers/khueng";
 import type { RacketSpec } from "../../configs/khuengRackets";
 import type { Anchors, Inset, SceneEvents, SceneState, ViewName } from "./racketScene";
 import { createRacketScene } from "./racketScene";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
-const Stage = styled.div<{ $bare: boolean }>`
+const Stage = styled.div`
     position: relative;
-    ${({ $bare }) =>
-        !$bare &&
-        css`
-            ${cardSurface}
-            background: radial-gradient(circle at 50% 42%, ${color.page}, ${color.blobLilac});
-            border-radius: ${radius.lg};
-        `}
     min-width: 0;
     min-height: 0;
     overflow: hidden;
@@ -29,35 +22,6 @@ const Stage = styled.div<{ $bare: boolean }>`
     p {
         padding: 16px;
     }
-`;
-
-const Legend = styled.span`
-    position: absolute;
-    z-index: 1;
-    left: 16px;
-    bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: ${color.ink};
-    pointer-events: none;
-
-    &::before {
-        content: "";
-        width: 22px;
-        border-top: 2px solid ${color.primary};
-    }
-`;
-
-const Tag = styled.strong`
-    position: absolute;
-    z-index: 1;
-    left: 16px;
-    top: 12px;
-    font-size: 15px;
-    color: ${color.ink};
-    pointer-events: none;
 `;
 
 /** ป้ายที่เกาะจุดในฉาก 3D — ฉากเป็นคนขยับผ่าน transform */
@@ -105,7 +69,7 @@ const DentPin = styled(Pin)`
 
 const pin = (el: HTMLElement | null, at: Anchors["dial"], shift: string) => {
     if (!el) return;
-    el.style.visibility = at ? "visible" : "hidden";
+    el.style.visibility = at ? "inherit" : "hidden";
     if (at) el.style.transform = `translate(${at.x}px, ${at.y}px) ${shift}`;
 };
 
@@ -117,17 +81,13 @@ interface Props extends Omit<SceneEvents, "onAnchors"> {
     state: SceneState;
     view: ViewName;
     tag?: string;
-    /** ไม่มีกรอบการ์ด ให้ไม้ลอยบนพื้นหน้า */
-    bare?: boolean;
-    inset?: Inset;
+    inset: Inset;
     /** ข้อความข้างรอยยุบตอนลูกโดน */
-    dentLabel?: string;
-    /** เปลี่ยนมุมแบบโคจรไปหา แทนการตัดภาพ */
-    animate?: boolean;
+    dentLabel: string;
 }
 
 /** จอ 3D หนึ่งจอ = ไม้หนึ่งอันที่ความตึงหนึ่งค่า */
-export const RacketStage = forwardRef<StageHandle, Props>(({ spec, state, view, tag, bare = false, inset, dentLabel, animate = false, onTap, onCamera, onDial }, ref) => {
+export const RacketStage = forwardRef<StageHandle, Props>(({ spec, state, view, tag, inset, dentLabel, onTap, onCamera, onDial }, ref) => {
     const host = useRef<HTMLDivElement>(null);
     const scene = useRef<ReturnType<typeof createRacketScene>>();
     const dialPin = useRef<HTMLSpanElement>(null);
@@ -145,7 +105,7 @@ export const RacketStage = forwardRef<StageHandle, Props>(({ spec, state, view, 
                 onAnchors: ({ dial, dent }) => {
                     pin(dialPin.current, dial, "translate(-50%, -50%)");
                     const el = dentPin.current;
-                    if (!el?.textContent) return;
+                    if (!el) return;
                     // จอแคบไม่พอวางข้าง ๆ ก็ย้ายลงไปใต้จุดที่โดน
                     const below = !!dent && dent.x + 50 + el.offsetWidth > host.current!.clientWidth;
                     el.toggleAttribute("data-below", below);
@@ -167,11 +127,11 @@ export const RacketStage = forwardRef<StageHandle, Props>(({ spec, state, view, 
     useEffect(() => {
         // ไม้ใหม่เริ่มที่มุมนั้นเลย ไม้เดิมค่อยโคจรไป
         const glide =
-            animate && shownSpec.current === spec && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (inset) scene.current?.setInset(inset, glide);
+            shownSpec.current === spec && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scene.current?.setInset(inset, glide);
         scene.current?.view(view, glide);
-        if (!inset || inset.bottom) shownSpec.current = spec;
-    }, [view, spec, animate, inset, showDial]);
+        if (inset.bottom) shownSpec.current = spec;
+    }, [view, spec, inset, showDial]);
 
     useImperativeHandle(ref, () => ({
         view: (name: ViewName) => scene.current?.view(name),
@@ -180,12 +140,10 @@ export const RacketStage = forwardRef<StageHandle, Props>(({ spec, state, view, 
     }));
 
     return (
-        <Stage ref={host} $bare={bare} role="img" aria-label={`โมเดล 3D ของ ${spec.name}${tag ? ` ${tag}` : ""}`}>
+        <Stage ref={host} role="img" aria-label={`โมเดล 3D ของ ${spec.name}${tag ? ` ${tag}` : ""}`}>
             {failed && <p>เบราว์เซอร์นี้แสดงภาพ 3D ไม่ได้</p>}
             <DialPin ref={dialPin}>{state.mainLbs}</DialPin>
             <DentPin ref={dentPin}>{dentLabel}</DentPin>
-            {tag && !bare && <Tag>{tag}</Tag>}
-            {!failed && state.exaggeration > 1 && !bare && <Legend>ทรงก่อนขึงเอ็น</Legend>}
         </Stage>
     );
 });
