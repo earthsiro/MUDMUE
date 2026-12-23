@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import IconReplay from "../../../assets/icon-replay.png";
 import { MatchCard } from "../components/MatchCard.tsx";
+import { Toast } from "../../../components/Toast";
 import styled from "styled-components";
 
 const HistoryList = styled.div`
@@ -56,13 +57,7 @@ export const MudmueHistory = () => {
 
     return (
         <HistoryList>
-            {toast && (
-                <div className="toast toast-top toast-center z-50">
-                    <div className="alert alert-success font-noto">
-                        <span>{toast}</span>
-                    </div>
-                </div>
-            )}
+            {toast && <Toast message={toast} />}
 
             {(!data || data.length === 0) && <ChokEmpty>ยังไม่มีประวัติการแข่งขัน</ChokEmpty>}
 

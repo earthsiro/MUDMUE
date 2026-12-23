@@ -1,93 +1,83 @@
+import { color, radius, shadow } from "../styles/theme";
+
 import styled from "styled-components";
 
-interface MudmueInputContainerProps {
-  isError: boolean;
-  size: SizeType;
-}
-const MudmueInputContainer = styled.input<MudmueInputContainerProps>`
-  background-color: #ffffff;
-  color: #000000;
-  padding: 1rem;
-  line-height: 24px;
-  border-radius: 50px;
-  max-width: 375px;
-  border: 1px solid #8383fb;
-  ${({ isError }) => {
-    if (isError) {
-      return `
-        border: 1px solid #FF1493;
-        background-color: #FEE6F3;
-        cursor: not-allowed;
-      `;
-    }
-  }}
-  ${({ size }) => {
-    switch (size) {
-      case "small":
-        return `
-            width: 128px;
-          `;
-      case "medium":
-        return `
-            width: 237px;
-          `;
-      case "large":
-        return `
-            width: 375px;
-          `;
-      default:
-        return `
-        width: 375px;
-      `;
-    }
-  }}
-  &:disabled {
-    background-color: #f2f2f2;
-    border: 1px solid #f2f2f2;
-    cursor: not-allowed;
-  }
-`;
-const MudmueErrorText = styled.span`
-  color: #ff1493;
-  font-size: 12px;
-  line-height: 16px;
-  text-align: left;
-`;
+/**
+ * ช่องกรอกกลางของเว็บ — ยืดเต็มพื้นที่ที่ได้ แต่ไม่เกินเพดานของแต่ละขนาด (เดิมกว้างตายตัว
+ * 128/237/375px ทำให้ล้นจอมือถือ) · ขอบม่วงอ่อน → น้ำเงินตอนโฟกัส · ผิดพลาด = ขอบชมพู + ข้อความ
+ */
+
 type InputType = "text" | "datepicker" | "dropdown";
 type SizeType = "small" | "medium" | "large";
+
+const MAX_WIDTH: Record<SizeType, string> = { small: "128px", medium: "237px", large: "375px" };
+
+const Input = styled.input<{ $error: boolean; $size: SizeType }>`
+    width: 100%;
+    max-width: ${({ $size }) => MAX_WIDTH[$size]};
+    min-height: 48px;
+    padding: 0 18px;
+    font-family: inherit;
+    font-size: 16px;
+    color: ${color.ink};
+    background: ${({ $error }) => ($error ? color.dangerTint : color.surface)};
+    border: 1.5px solid ${({ $error }) => ($error ? color.danger : color.inputBorder)};
+    border-radius: ${radius.pill};
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+        border-color: ${({ $error }) => ($error ? color.danger : color.inputBorderHover)};
+    }
+    &:focus-visible {
+        outline: none;
+        border-color: ${({ $error }) => ($error ? color.danger : color.primary)};
+        box-shadow: 0 0 0 3px ${({ $error }) => ($error ? shadow.focusDanger : shadow.focus)};
+    }
+    &:disabled {
+        background: ${color.disabledBg};
+        border-color: ${color.disabledBg};
+        color: ${color.disabledInk};
+        cursor: not-allowed;
+    }
+`;
+
+const ErrorText = styled.span`
+    color: ${color.dangerInk};
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+`;
+
 interface MudmueInputProps {
-  onChange: (val: string) => void;
-  type: InputType;
-  value: string;
-  disabled?: boolean;
-  error?: boolean;
-  size: SizeType;
-  errorMessage?: string;
+    onChange: (val: string) => void;
+    type: InputType;
+    value: string;
+    disabled?: boolean;
+    error?: boolean;
+    size: SizeType;
+    errorMessage?: string;
 }
-export const MudmueInput = (props: MudmueInputProps) => {
-  const {
+
+export const MudmueInput = ({
     type = "text",
     value,
     disabled,
     error = false,
     size = "large",
     errorMessage = "",
-    onChange = (val: string) => {
-      console.log(val);
-    },
-  } = props;
-  return (
+    onChange,
+}: MudmueInputProps) => (
     <>
-      {type === "text" && (
-        <MudmueInputContainer
-          value={value}
-          disabled={disabled}
-          isError={error}
-          size={size}
-          onChange={(e) => onChange(e.target.value)}
-        ></MudmueInputContainer>
-      )}
-      {errorMessage !== "" && <MudmueErrorText>{errorMessage}</MudmueErrorText>}
+        {type === "text" && (
+            <Input
+                value={value}
+                disabled={disabled}
+                aria-invalid={error || undefined}
+                $error={error}
+                $size={size}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        )}
+        {errorMessage !== "" && <ErrorText role="alert">{errorMessage}</ErrorText>}
     </>
-  );
-};
+);

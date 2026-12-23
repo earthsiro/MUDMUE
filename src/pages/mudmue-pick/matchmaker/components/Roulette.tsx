@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 interface RouletteColumnProps {
     targetIndex: number; // ชื่อที่จะหยุดที่ไหนใน original players
@@ -36,10 +36,15 @@ export const Roulette: React.FC<RouletteColumnProps> = ({
         }
     }, [spinning, targetIndex, onStop, players.length]);
 
+    // ค่าล่าสุดสำหรับตอนรีเซ็ต — ตั้งใจให้รีเซ็ตเฉพาะตอน isClear เปลี่ยน ไม่ใช่ทุกครั้งที่รายชื่อ/เป้าหมายเปลี่ยน
+    // (ไม่งั้นการสุ่มรอบใหม่ที่เปลี่ยน targetIndex ขณะ isClear ยังเป็น true จะถูกดึงกลับไปตำแหน่งรีเซ็ต)
+    const latest = useRef({ count: players.length, targetIndex });
+    latest.current = { count: players.length, targetIndex };
     useEffect(() => {
         if (isClear) {
+            const { count, targetIndex: target } = latest.current;
             setTransition("none");
-            setOffset((2 * players.length + targetIndex - 1) * 100); // รีเซ็ต offset เมื่อ isClear เป็น true ไปยัง targetIndex ล่าสุด
+            setOffset((2 * count + target - 1) * 100); // รีเซ็ต offset ไปยัง targetIndex ล่าสุด
         }
     }, [isClear]);
 

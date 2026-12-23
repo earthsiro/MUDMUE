@@ -61,7 +61,7 @@
     justify-content: center;
     text-align: center;
     overflow: hidden;
-    background-image: linear-gradient(#cacaf0, #ffffff, #fbc0e0 100%);
+    background-image: linear-gradient(var(--brand-lilac), #ffffff, var(--brand-pink-bg) 100%);
     border-bottom: 1px solid #ccc;
 }
 

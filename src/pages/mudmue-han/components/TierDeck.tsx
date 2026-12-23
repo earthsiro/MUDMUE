@@ -7,6 +7,7 @@ import styled from "styled-components";
 import { useDraftNumber } from "./useDraftNumber";
 import { useHan } from "../context/hanContext";
 import { useRef, useState } from "react";
+import { color, shadow } from "../../../styles/theme";
 
 /**
  * "การ์ด ชม." — ป้ายราคาแยกชิ้นที่ยังไม่ผูกกับคอร์ทใด สร้างไว้ก่อนแล้วค่อยเอาไปแปะ
@@ -87,13 +88,13 @@ const Grip = styled.div<{ $picked: boolean }>`
         height: 26px;
         border-radius: 8px;
         background: ${({ $picked }) => ($picked ? chok.primary : "transparent")};
-        color: ${({ $picked }) => ($picked ? "#ffffff" : "inherit")};
+        color: ${({ $picked }) => ($picked ? color.onPrimary : "inherit")};
         transition: background 0.15s ease, color 0.15s ease;
     }
 
     &:hover span {
         background: ${({ $picked }) => ($picked ? chok.primary : chok.hover)};
-        color: ${({ $picked }) => ($picked ? "#ffffff" : chok.primary)};
+        color: ${({ $picked }) => ($picked ? color.onPrimary : chok.primary)};
     }
     &:focus-visible {
         outline: none;
@@ -134,7 +135,7 @@ const LabelInput = styled.input`
         outline: none;
         background: ${chok.surface};
         border-color: ${chok.primary};
-        box-shadow: 0 0 0 3px rgba(0, 0, 255, 0.18);
+        box-shadow: ${shadow.focus};
     }
     &::placeholder {
         color: ${chok.subtle};
@@ -179,6 +180,8 @@ const HoursValue = styled.input`
     &:focus-visible {
         outline: none;
         border-bottom-color: ${chok.primary};
+        /* เส้นใต้ 1px บางเกินจะเห็นว่าโฟกัสอยู่ — หนาเป็น 2px เหมือนช่องอื่นของ Han */
+        box-shadow: 0 1px 0 0 ${chok.primary};
     }
     &::-webkit-outer-spin-button,
     &::-webkit-inner-spin-button {
@@ -261,7 +264,7 @@ const DragGhost = styled.div`
     font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
-    color: #ffffff;
+    color: ${color.onPrimary};
     background: ${chok.primary};
     box-shadow: 0 6px 16px rgba(0, 0, 60, 0.28);
 `;

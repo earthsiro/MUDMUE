@@ -8,7 +8,7 @@
     text-align: right;
     padding: 8px 32px;
     border-radius: 4px;
-    background-image: linear-gradient(to right, #ffffff 0%, #fbc0e0 80%, #ffffff 100%);
+    background-image: linear-gradient(to right, #ffffff 0%, var(--brand-pink-bg) 80%, #ffffff 100%);
 }
 
 .result-item-left.show {
@@ -27,7 +27,7 @@
     text-align: left;
     padding: 8px 32px;
     border-radius: 4px;
-    background-image: linear-gradient(to right,#ffffff 0%, #cacaf0 20%, #ffffff 100%);
+    background-image: linear-gradient(to right,#ffffff 0%, var(--brand-lilac) 20%, #ffffff 100%);
 }
 
 .result-item-right.show {

@@ -5,6 +5,8 @@ import { QR_MODAL_ID, closeQrModal } from "./qrModalControls";
 import styled from "styled-components";
 import { useHan } from "../context/hanContext";
 import { useNavigate } from "react-router-dom";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
+import { closeOnBackdrop } from "../../../components/dialogUtils";
 
 const Box = styled.div`
     display: flex;
@@ -47,8 +49,8 @@ export const QrModal = () => {
     const navigate = useNavigate();
 
     return (
-        <dialog id={QR_MODAL_ID} className="modal">
-            <div className="modal-box w-11/12 max-w-sm" style={{ background: chok.surface }}>
+        <DialogFrame id={QR_MODAL_ID} $width="sm" onClick={closeOnBackdrop}>
+            <DialogBox>
                 <Box>
                     <Head>
                         <h3>QR รับเงิน</h3>
@@ -78,10 +80,7 @@ export const QrModal = () => {
                         </>
                     )}
                 </Box>
-            </div>
-            <form method="dialog" className="modal-backdrop">
-                <button aria-label="ปิดหน้าต่าง QR">close</button>
-            </form>
-        </dialog>
+            </DialogBox>
+        </DialogFrame>
     );
 };

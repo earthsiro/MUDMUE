@@ -17,10 +17,13 @@ import {
 import { QrModal } from "./QrModal";
 import { openQrModal } from "./qrModalControls";
 import { formatBaht, formatShuttle } from "../../../helpers/hanCalc";
+import { useEffect, useState } from "react";
 
 import { breakpoints } from "../../../styles/breakpoints";
+import { formatHanSummaryText } from "../../../helpers/hanShare";
 import styled from "styled-components";
 import { useHan } from "../context/hanContext";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
 
 const Totals = styled.div`
     display: flex;
@@ -65,6 +68,29 @@ const ResetBox = styled.div`
     }
 `;
 
+/** คัดลอกข้อความ — Clipboard API ใช้ได้เฉพาะ https/localhost จึงมีวิธีเก่าสำรองไว้ */
+const copyText = async (text: string): Promise<boolean> => {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        return ok;
+    }
+};
+
+type CopyState = "idle" | "copied" | "failed";
+/** ข้อความบนปุ่มคัดลอกกลับเป็นปกติหลังกี่ ms */
+const COPY_FEEDBACK_MS = 2000;
+
 const RESET_MODAL_ID = "han_reset_modal";
 const openReset = () => (document.getElementById(RESET_MODAL_ID) as HTMLDialogElement | null)?.showModal();
 const closeReset = () => (document.getElementById(RESET_MODAL_ID) as HTMLDialogElement | null)?.close();
@@ -77,8 +103,19 @@ const closeReset = () => (document.getElementById(RESET_MODAL_ID) as HTMLDialogE
  * รู้ดีกว่าโปรแกรมว่าตกลงกันยังไง
  */
 export const SummarySection = () => {
-    const { result, sessionSaved, saveToHistory, startNewSession } = useHan();
+    const { session, result, sessionSaved, saveToHistory, startNewSession } = useHan();
     const hasPeople = result.people.length > 0;
+    const [copyState, setCopyState] = useState<CopyState>("idle");
+
+    useEffect(() => {
+        if (copyState === "idle") return;
+        const timer = window.setTimeout(() => setCopyState("idle"), COPY_FEEDBACK_MS);
+        return () => window.clearTimeout(timer);
+    }, [copyState]);
+
+    const copySummary = async () => {
+        setCopyState((await copyText(formatHanSummaryText(session, result))) ? "copied" : "failed");
+    };
 
     return (
         <HanSection>
@@ -161,6 +198,10 @@ export const SummarySection = () => {
                 <ChokButton type="button" $tone="primary" onClick={saveToHistory} disabled={!hasPeople}>
                     {sessionSaved ? "บันทึกแล้ว · บันทึกซ้ำ" : "บันทึกลงประวัติ"}
                 </ChokButton>
+                <ChokButton type="button" $tone="neutral" onClick={() => void copySummary()} disabled={!hasPeople}>
+                    <span aria-hidden>📋</span>{" "}
+                    {copyState === "copied" ? "คัดลอกแล้ว ✓ ไปวางในไลน์ได้เลย" : copyState === "failed" ? "คัดลอกไม่ได้ — ลองอีกครั้ง" : "คัดลอกสรุปไปไลน์"}
+                </ChokButton>
                 <ChokButton type="button" $tone="neutral" onClick={openQrModal}>
                     <span aria-hidden>📱</span> QR รับเงิน
                 </ChokButton>
@@ -169,12 +210,17 @@ export const SummarySection = () => {
                 </ChokButton>
             </Actions>
 
+            {/* ผู้อ่านหน้าจอได้ยินผลการคัดลอกด้วย ไม่ใช่แค่เห็นปุ่มเปลี่ยนข้อความ */}
+            <span role="status" className="sr-only">
+                {copyState === "copied" ? "คัดลอกสรุปแล้ว" : copyState === "failed" ? "คัดลอกไม่สำเร็จ" : ""}
+            </span>
+
             <QrModal />
 
             {/* ล้างบิลที่กรอกค้างไว้เป็นการกระทำที่ย้อนกลับไม่ได้ — ถามก่อนเสมอ
                 ยิ่งถ้ายังไม่ได้บันทึกลงประวัติ ข้อความจะเตือนแรงขึ้นด้วย */}
-            <dialog id={RESET_MODAL_ID} className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id={RESET_MODAL_ID}>
+                <DialogBox>
                     <ResetBox>
                         <h3>เริ่มบิลใหม่?</h3>
                         <span>
@@ -198,8 +244,8 @@ export const SummarySection = () => {
                             </ChokButton>
                         </Actions>
                     </ResetBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
         </HanSection>
     );
 };

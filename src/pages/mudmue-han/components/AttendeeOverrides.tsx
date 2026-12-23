@@ -6,6 +6,7 @@ import { NumberField } from "./NumberField";
 import { breakpoints } from "../../../styles/breakpoints";
 import styled from "styled-components";
 import { useHan } from "../context/hanContext";
+import { color } from "../../../styles/theme";
 
 /**
  * ปรับจำนวนลูกเฉพาะคน — ช่องเริ่มที่ "ค่าเริ่มต้น" (null) เสมอ
@@ -89,7 +90,7 @@ const DefaultButton = styled.button`
     color: ${chok.inkSoft};
     cursor: pointer;
     border-radius: 8px;
-    border: 1px dashed #c9c9d6;
+    border: 1px dashed ${color.lineStrong};
     background: ${chok.surface};
     white-space: nowrap;
 

@@ -1,4 +1,9 @@
+import { ChopEditPage } from "../pages/mudmue-chop/ChopEditPage";
+import { ChopMenuPage } from "../pages/mudmue-chop/ChopMenuPage";
+import { ChopOverview } from "../pages/mudmue-chop/ChopOverview";
+import { ChopPickPage } from "../pages/mudmue-chop/ChopPickPage";
 import { FoodMapPage } from "../pages/mudmue-chim/MudmueChimPage";
+import { MudmueChopPage } from "../pages/mudmue-chop/MudmueChopPage";
 import { HomePage } from "../pages/home/HomePage";
 import { MainLayout } from "../pages/MainLayout";
 import { MudmueDashboard } from "../pages/mudmue-pick/dashboard/MudmueDashboard";
@@ -6,6 +11,13 @@ import { MudmueHanCalculator } from "../pages/mudmue-han/calculator/MudmueHanCal
 import { MudmueHanHistory } from "../pages/mudmue-han/history/MudmueHanHistory";
 import { MudmueHanPage } from "../pages/mudmue-han/MudmueHanPage";
 import { MudmueHanSettings } from "../pages/mudmue-han/settings/MudmueHanSettings";
+import { PianoLibrary } from "../pages/mudmue-jim/piano/PianoLibrary";
+import { PianoPlay } from "../pages/mudmue-jim/piano/PianoPlay";
+import { JimCalibrate } from "../pages/mudmue-jim/calibrate/JimCalibrate";
+import { JimLibrary } from "../pages/mudmue-jim/library/JimLibrary";
+import { JimPlay } from "../pages/mudmue-jim/play/JimPlay";
+import { JimSettings } from "../pages/mudmue-jim/settings/JimSettings";
+import { MudmueJimPage } from "../pages/mudmue-jim/MudmueJimPage";
 import { MudmueHistory } from "../pages/mudmue-pick/history/MudmueHistory";
 import { MudmueMatchmaker } from "../pages/mudmue-pick/matchmaker/MudmueMatchmaker";
 import { MudmuePickPage } from "../pages/mudmue-pick/MudmuePickPage";
@@ -63,11 +75,43 @@ export const routes = [
           { path: "history", element: <WWMatchHistory /> },
         ],
       },
+      {
+        path: "jim",
+        element: <MudmueJimPage />,
+        children: [
+          { index: true, element: <Navigate to="songs" replace /> },
+          { path: "songs", element: <JimLibrary /> },
+          { path: "piano", element: <PianoLibrary /> },
+          { path: "settings", element: <JimSettings /> },
+        ],
+      },
+      // หน้าเล่นอยู่นอก layout ของ Jim เพราะต้องเต็มจอ
+      { path: "jim/play/:trackId", element: <JimPlay /> },
+      { path: "jim/calibrate", element: <JimCalibrate /> },
+      { path: "jim/piano/play/:id", element: <PianoPlay /> },
       // เดิมแอปนี้อยู่ที่ /pick — ลิงก์/bookmark เก่ายังใช้ได้
       { path: "pick", element: <Navigate to="/chok" replace /> },
       { path: "pick/*", element: <Navigate to="/chok" replace /> },
       // { path: "leader-board", element: <LeaderBoardPage /> },
       { path: "chim", element: <FoodMapPage /> },
+      // three.js ก้อนใหญ่ — โหลดเฉพาะตอนเปิดหน้านี้
+      {
+        path: "khueng",
+        lazy: async () => ({
+          Component: (await import("../pages/mudmue-khueng/MudmueKhuengPage")).MudmueKhuengPage,
+        }),
+      },
+      {
+        path: "chop",
+        element: <MudmueChopPage />,
+        children: [
+          { index: true, element: <ChopOverview /> },
+          { path: "pick", element: <ChopPickPage /> },
+          { path: "menu/:menuId", element: <ChopMenuPage /> },
+          { path: "menu/:menuId/edit", element: <ChopEditPage /> },
+          { path: "*", element: <Navigate to="/chop" replace /> },
+        ],
+      },
       { path: "story-book", element: <StoryBookPage /> },
     ],
   },

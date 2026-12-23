@@ -1,12 +1,24 @@
+import { IconClose, IconList, IconPlus } from "../../components/appIcons";
 import { Place, places as mockPlaces } from "./components/mockPlace";
+import { PlaceDraft, PlaceForm } from "./components/PlaceForm";
 import React, { useEffect, useState } from "react";
 import Sidebar, { SortKey } from "./components/Sidebar";
+import { color, glass, layout, radius, shadow } from "../../styles/theme";
 
+import { ChokButton } from "../mudmue-pick/chok.styles";
 import FoodMap from "./components/FoodMap";
-import { MudmueButton } from "../../components/MudmueButton";
 import { PageHeader } from "../../components/PageHeader";
+import { Sheet } from "../../components/Sheet";
 import { breakpoints } from "../../styles/breakpoints";
 import styled from "styled-components";
+
+/**
+ * MUDMUE Chim — แผนที่ปักหมุด & รีวิวร้านอาหาร (ทิศทาง B · Phase 3 ของ redesign)
+ *
+ * จอคอม: แผนที่ (การ์ดมุมโค้ง) + แผงรายการร้านด้านขวา กว้างยืดตามจอ 300–400px
+ * แท็บเล็ต/มือถือ: แผนที่เต็มพื้นที่ + ปุ่ม "รายการร้าน" ลอยด้านล่าง → bottom sheet
+ * หน้าต่างทุกอันใช้ `Sheet` กลาง (ไม่ใช้ modal ของ daisyUI แล้ว)
+ */
 
 const STORAGE_KEY = "mudmue-chim-places";
 
@@ -24,56 +36,15 @@ function savePlaces(places: Place[]) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(places));
 }
 
+const EMPTY_DRAFT: PlaceDraft = { name: "", review: "", rating: 5 };
+
 const FoodMapPageContainer = styled.div`
     width: 100%;
+    max-width: ${layout.pageMax};
+    margin: 0 auto;
     height: 100%;
     display: flex;
     flex-direction: column;
-`;
-
-const AddPlaceButton = styled.button`
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 18px;
-    border-radius: 999px;
-    background: var(--brand-pink);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: box-shadow 0.2s, opacity 0.2s;
-
-    &:hover {
-        opacity: 0.9;
-        box-shadow: 0 0 5px 0 var(--brand-pink);
-    }
-`;
-
-/** แถบบอกใบ้ให้คลิกบนแผนที่ โผล่หลังกดปุ่ม "เพิ่มร้านอาหาร" */
-const MapHint = styled.div`
-    position: absolute;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 400;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: calc(100% - 120px);
-    padding: 10px 16px;
-    border-radius: 999px;
-    background: #fff;
-    border: 1px solid var(--brand-pink);
-    color: var(--brand-pink);
-    font-size: 14px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-
-    button {
-        cursor: pointer;
-        line-height: 1;
-        color: inherit;
-    }
 `;
 
 /* กินพื้นที่ที่เหลือจาก PageHeader แทนการหักความสูงหัวเพจเป็นตัวเลขตายตัว */
@@ -81,33 +52,33 @@ const FoodMapContent = styled.div`
     width: 100%;
     flex: 1;
     min-height: 0;
-    padding: 0 16px 16px;
+    padding: 0 24px 24px;
     display: flex;
     gap: 16px;
-    background: #f9f9f9;
 
     @media (max-width: ${breakpoints.tablet}px) {
-        padding: 0;
-        flex-direction: column;
-        gap: 0;
+        padding: 0 16px 16px;
+    }
+    @media (max-width: ${breakpoints.mobile}px) {
+        padding: 0 10px 10px;
     }
 `;
 
-const MapContainerStyled = styled.div`
+/** การ์ดแผนที่ — มุมโค้งตัดขอบแผนที่ Leaflet ด้วย overflow: hidden */
+const MapCard = styled.div`
     flex: 1;
     min-width: 0;
-    height: 100%;
     position: relative;
-
-    @media (max-width: ${breakpoints.tablet}px) {
-        width: 100%;
-        height: 100%;
-    }
+    border-radius: ${radius.lg};
+    overflow: hidden;
+    border: 1px solid ${glass.border};
+    box-shadow: ${shadow.card};
+    background: ${color.surface};
 `;
 
-const SidebarContainer = styled.div`
-    width: 350px;
-    height: 100%;
+const SidebarColumn = styled.div`
+    flex: 0 0 clamp(300px, 28vw, 400px);
+    min-height: 0;
     display: flex;
     flex-direction: column;
 
@@ -116,30 +87,93 @@ const SidebarContainer = styled.div`
     }
 `;
 
-const PinListButton = styled.button`
-    display: none;
+/** ของที่ลอยบนแผนที่ — อยู่เหนือ pane/control ของ Leaflet (สูงสุด 1000 ภายในหน้านี้) */
+const floating = `
     position: absolute;
-    bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 400;
-    background: white;
-    border: 2px solid var(--brand-pink);
-    color: var(--brand-pink);
-    padding: 10px 20px;
-    border-radius: 8px;
+    z-index: 1000;
+    border-radius: ${radius.pill};
+    box-shadow: ${shadow.raised};
+`;
+
+/** แถบบอกใบ้ให้แตะบนแผนที่ โผล่หลังกดปุ่ม "เพิ่มร้านอาหาร" */
+const MapHint = styled.div`
+    ${floating}
+    top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 120px);
+    padding: 6px 6px 6px 18px;
+    background: ${color.primary};
+    color: ${color.onPrimary};
+    font-size: 15px;
+    font-weight: 500;
+
+    button {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: none;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        color: inherit;
+        cursor: pointer;
+    }
+    button:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+    button:focus-visible {
+        outline: 3px solid ${color.onPrimary};
+        outline-offset: 1px;
+    }
+
+    /* จอแคบ: ไม่จัดกลาง แต่วางระหว่างปุ่มซูม (ซ้าย) กับปุ่มกลับตำแหน่ง (ขวา) — กลางจอจะทับปุ่มกลับตำแหน่ง */
+    @media (max-width: ${breakpoints.mobile}px) {
+        left: 60px;
+        right: 70px;
+        transform: none;
+        width: auto;
+        max-width: none;
+        padding-left: 14px;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+`;
+
+const PinListButton = styled.button`
+    ${floating}
+    bottom: 16px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 1px solid ${glass.border};
+    background: ${glass.bgStrong};
+    -webkit-backdrop-filter: ${glass.blur};
+    backdrop-filter: ${glass.blur};
+    color: ${color.ink};
+    font-family: inherit;
+    font-size: 16px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    transition: all 0.2s;
 
     &:hover {
-        background: var(--brand-pink);
-        color: white;
+        background: ${color.surface};
+    }
+    &:focus-visible {
+        outline: 3px solid ${color.primary};
+        outline-offset: 2px;
     }
 
     @media (max-width: ${breakpoints.tablet}px) {
-        display: block;
+        display: inline-flex;
     }
 `;
 
@@ -174,46 +208,34 @@ export const FoodMapPage: React.FC = () => {
         }
     }, []);
 
-    // Add pin modal state
+    // หน้าต่างปักหมุดใหม่ / แก้ไข / รายการร้าน (มือถือ)
     const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null);
-    const [formName, setFormName] = useState("");
-    const [formReview, setFormReview] = useState("");
-    const [formRating, setFormRating] = useState<number>(5);
-    const [showPinListModal, setShowPinListModal] = useState(false);
-
-    // Edit modal state
+    const [addDraft, setAddDraft] = useState<PlaceDraft>(EMPTY_DRAFT);
     const [editingPlace, setEditingPlace] = useState<Place | null>(null);
-    const [editFormName, setEditFormName] = useState("");
-    const [editFormReview, setEditFormReview] = useState("");
-    const [editFormRating, setEditFormRating] = useState<number>(5);
+    const [editDraft, setEditDraft] = useState<PlaceDraft>(EMPTY_DRAFT);
+    const [showPinList, setShowPinList] = useState(false);
 
     const handleMapClick = (lat: number, lng: number) => {
         setShowAddHint(false);
         setPendingLocation({ lat, lng });
-        setFormName("");
-        setFormReview("");
-        setFormRating(5);
-        const modal = document.getElementById("add-pin-modal") as HTMLDialogElement;
-        modal?.showModal();
+        setAddDraft(EMPTY_DRAFT);
     };
 
     const handleAddPin = () => {
-        if (!pendingLocation || !formName.trim()) return;
+        if (!pendingLocation || !addDraft.name.trim()) return;
         const newPlace: Place = {
             id: Date.now(),
-            name: formName.trim(),
+            name: addDraft.name.trim(),
             lat: pendingLocation.lat,
             lng: pendingLocation.lng,
-            rating: formRating,
-            review: formReview.trim(),
+            rating: addDraft.rating,
+            review: addDraft.review.trim(),
         };
         const updated = [...places, newPlace];
         setPlaces(updated);
         savePlaces(updated);
         setSelectedPlaceId(newPlace.id);
         setPendingLocation(null);
-        const modal = document.getElementById("add-pin-modal") as HTMLDialogElement;
-        modal?.close();
     };
 
     const handleDeletePlace = (id: number) => {
@@ -227,25 +249,32 @@ export const FoodMapPage: React.FC = () => {
         const place = places.find((p) => p.id === id);
         if (!place) return;
         setEditingPlace(place);
-        setEditFormName(place.name);
-        setEditFormReview(place.review);
-        setEditFormRating(place.rating);
-        const modal = document.getElementById("edit-pin-modal") as HTMLDialogElement;
-        modal?.showModal();
+        setEditDraft({ name: place.name, review: place.review, rating: place.rating });
     };
 
     const handleSaveEdit = () => {
-        if (!editingPlace || !editFormName.trim()) return;
+        if (!editingPlace || !editDraft.name.trim()) return;
         const updated = places.map((p) =>
             p.id === editingPlace.id
-                ? { ...p, name: editFormName.trim(), review: editFormReview.trim(), rating: editFormRating }
+                ? { ...p, name: editDraft.name.trim(), review: editDraft.review.trim(), rating: editDraft.rating }
                 : p
         );
         setPlaces(updated);
         savePlaces(updated);
         setEditingPlace(null);
-        const modal = document.getElementById("edit-pin-modal") as HTMLDialogElement;
-        modal?.close();
+    };
+
+    const sidebarProps = {
+        places,
+        search,
+        setSearch,
+        sortBy,
+        setSortBy,
+        minRating,
+        setMinRating,
+        currentLocation,
+        selectedPlaceId,
+        onDeletePlace: handleDeletePlace,
     };
 
     return (
@@ -255,15 +284,15 @@ export const FoodMapPage: React.FC = () => {
                 title="MUDMUE Chim"
                 subtitle="บันทึกและค้นหาร้านอาหารที่คุณชิมมาแล้ว"
                 actions={
-                    <AddPlaceButton onClick={() => setShowAddHint(true)}>
-                        + เพิ่มร้านอาหาร
-                    </AddPlaceButton>
+                    <ChokButton type="button" $tone="primary" onClick={() => setShowAddHint(true)}>
+                        <IconPlus size={18} />
+                        เพิ่มร้านอาหาร
+                    </ChokButton>
                 }
             />
 
             <FoodMapContent>
-                {/* Map */}
-                <MapContainerStyled>
+                <MapCard>
                     <FoodMap
                         places={places}
                         selectedPlaceId={selectedPlaceId}
@@ -271,263 +300,91 @@ export const FoodMapPage: React.FC = () => {
                         onMapClick={handleMapClick}
                     />
                     {showAddHint && (
-                        <MapHint>
-                            <span>คลิกตำแหน่งบนแผนที่เพื่อปักหมุดร้านอาหาร</span>
-                            <button onClick={() => setShowAddHint(false)} title="ปิด">
-                                ✕
+                        <MapHint role="status">
+                            <span>แตะตำแหน่งบนแผนที่เพื่อปักหมุดร้าน</span>
+                            <button type="button" aria-label="ยกเลิกการปักหมุด" onClick={() => setShowAddHint(false)}>
+                                <IconClose size={18} />
                             </button>
                         </MapHint>
                     )}
-                    {/* Pin list button for mobile/tablet */}
-                    <PinListButton onClick={() => setShowPinListModal(true)}>
-                        📌 รายการร้าน ({places.length})
+                    <PinListButton type="button" onClick={() => setShowPinList(true)}>
+                        <IconList size={20} />
+                        รายการร้าน ({places.length})
                     </PinListButton>
-                </MapContainerStyled>
+                </MapCard>
 
-                {/* Sidebar - desktop only */}
-                <SidebarContainer>
-                    <Sidebar
-                        places={places}
-                        search={search}
-                        setSearch={setSearch}
-                        sortBy={sortBy}
-                        setSortBy={setSortBy}
-                        minRating={minRating}
-                        setMinRating={setMinRating}
-                        currentLocation={currentLocation}
-                        selectedPlaceId={selectedPlaceId}
-                        setSelectedPlaceId={setSelectedPlaceId}
-                        onDeletePlace={handleDeletePlace}
-                        onEditPlace={handleOpenEdit}
-                    />
-                </SidebarContainer>
+                <SidebarColumn>
+                    <Sidebar {...sidebarProps} setSelectedPlaceId={setSelectedPlaceId} onEditPlace={handleOpenEdit} />
+                </SidebarColumn>
             </FoodMapContent>
 
-            {/* Add Pin Modal */}
-            <dialog id="add-pin-modal" className="modal">
-                <div className="modal-box" style={{ maxWidth: 420 }}>
-                    <h3 className="font-bold text-lg mb-4" style={{ color: "var(--brand-pink)" }}>
-                        📍 ปักหมุดร้านอาหาร
-                    </h3>
-                    <div className="flex flex-col gap-3">
-                        <div>
-                            <label className="label text-sm font-semibold">ชื่อร้าน *</label>
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                placeholder="เช่น ก๋วยเตี๋ยวเรือ..."
-                                value={formName}
-                                onChange={(e) => setFormName(e.target.value)}
-                                maxLength={80}
-                            />
-                        </div>
-                        <div>
-                            <label className="label text-sm font-semibold">รีวิว / รายละเอียด</label>
-                            <textarea
-                                className="textarea textarea-bordered w-full"
-                                placeholder="รสชาติ บรรยากาศ สิ่งที่ชอบ..."
-                                value={formReview}
-                                onChange={(e) => setFormReview(e.target.value)}
-                                rows={3}
-                                maxLength={200}
-                            />
-                        </div>
-                        <div>
-                            <label className="label text-sm font-semibold">คะแนน</label>
-                            <div className="flex items-center gap-2">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        onClick={() => setFormRating(star)}
-                                        style={{
-                                            fontSize: 28,
-                                            background: "none",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            opacity: star <= formRating ? 1 : 0.25,
-                                            transition: "opacity 0.15s",
-                                        }}
-                                    >
-                                        ⭐
-                                    </button>
-                                ))}
-                                <span style={{ fontSize: 14, color: "#888", marginLeft: 4 }}>
-                                    {formRating} / 5
-                                </span>
-                            </div>
-                        </div>
-                        {pendingLocation && (
-                            <div style={{ fontSize: 12, color: "#aaa" }}>
-                                📌 {pendingLocation.lat.toFixed(5)}, {pendingLocation.lng.toFixed(5)}
-                            </div>
-                        )}
-                    </div>
-                    <div className="modal-action" style={{ gap: 12 }}>
-                        <MudmueButton
-                            size="small"
-                            theme="outline-secondary"
-                            onClick={() => {
-                                setPendingLocation(null);
-                                (document.getElementById("add-pin-modal") as HTMLDialogElement)?.close();
-                            }}
-                        >
+            <Sheet
+                open={pendingLocation !== null}
+                onClose={() => setPendingLocation(null)}
+                title="ปักหมุดร้านอาหาร"
+                footer={
+                    <>
+                        <ChokButton type="button" $tone="neutral" onClick={() => setPendingLocation(null)}>
                             ยกเลิก
-                        </MudmueButton>
-                        <MudmueButton
-                            size="small"
-                            theme="secondary"
-                            onClick={handleAddPin}
-                            disabled={!formName.trim()}
+                        </ChokButton>
+                        <ChokButton
+                            type="submit"
+                            form="chim-add-form"
+                            $tone="primary"
+                            disabled={!addDraft.name.trim()}
                         >
                             บันทึก
-                        </MudmueButton>
-                    </div>
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button onClick={() => setPendingLocation(null)}>close</button>
-                </form>
-            </dialog>
+                        </ChokButton>
+                    </>
+                }
+            >
+                <PlaceForm
+                    id="chim-add-form"
+                    value={addDraft}
+                    onChange={setAddDraft}
+                    onSubmit={handleAddPin}
+                    coords={pendingLocation}
+                />
+            </Sheet>
 
-            {/* Edit Pin Modal */}
-            <dialog id="edit-pin-modal" className="modal">
-                <div className="modal-box" style={{ maxWidth: 420 }}>
-                    <h3 className="font-bold text-lg mb-4" style={{ color: "var(--brand-pink)" }}>
-                        ✏️ แก้ไขร้านอาหาร
-                    </h3>
-                    <div className="flex flex-col gap-3">
-                        <div>
-                            <label className="label text-sm font-semibold">ชื่อร้าน *</label>
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                placeholder="เช่น ก๋วยเตี๋ยวเรือ..."
-                                value={editFormName}
-                                onChange={(e) => setEditFormName(e.target.value)}
-                                maxLength={80}
-                            />
-                        </div>
-                        <div>
-                            <label className="label text-sm font-semibold">รีวิว / รายละเอียด</label>
-                            <textarea
-                                className="textarea textarea-bordered w-full"
-                                placeholder="รสชาติ บรรยากาศ สิ่งที่ชอบ..."
-                                value={editFormReview}
-                                onChange={(e) => setEditFormReview(e.target.value)}
-                                rows={3}
-                                maxLength={200}
-                            />
-                        </div>
-                        <div>
-                            <label className="label text-sm font-semibold">คะแนน</label>
-                            <div className="flex items-center gap-2">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        onClick={() => setEditFormRating(star)}
-                                        style={{
-                                            fontSize: 28,
-                                            background: "none",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            opacity: star <= editFormRating ? 1 : 0.25,
-                                            transition: "opacity 0.15s",
-                                        }}
-                                    >
-                                        ⭐
-                                    </button>
-                                ))}
-                                <span style={{ fontSize: 14, color: "#888", marginLeft: 4 }}>
-                                    {editFormRating} / 5
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="modal-action" style={{ gap: 12 }}>
-                        <MudmueButton
-                            size="small"
-                            theme="outline-secondary"
-                            onClick={() => {
-                                setEditingPlace(null);
-                                (document.getElementById("edit-pin-modal") as HTMLDialogElement)?.close();
-                            }}
-                        >
+            <Sheet
+                open={editingPlace !== null}
+                onClose={() => setEditingPlace(null)}
+                title="แก้ไขร้านอาหาร"
+                footer={
+                    <>
+                        <ChokButton type="button" $tone="neutral" onClick={() => setEditingPlace(null)}>
                             ยกเลิก
-                        </MudmueButton>
-                        <MudmueButton
-                            size="small"
-                            theme="secondary"
-                            onClick={handleSaveEdit}
-                            disabled={!editFormName.trim()}
+                        </ChokButton>
+                        <ChokButton
+                            type="submit"
+                            form="chim-edit-form"
+                            $tone="primary"
+                            disabled={!editDraft.name.trim()}
                         >
                             บันทึก
-                        </MudmueButton>
-                    </div>
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button onClick={() => setEditingPlace(null)}>close</button>
-                </form>
-            </dialog>
+                        </ChokButton>
+                    </>
+                }
+            >
+                <PlaceForm id="chim-edit-form" value={editDraft} onChange={setEditDraft} onSubmit={handleSaveEdit} />
+            </Sheet>
 
-            {/* Pin List Modal - mobile/tablet */}
-            {showPinListModal && (
-                <dialog className="modal" style={{ display: "block" }}>
-                    <div className="modal-box" style={{ maxWidth: "95vw", height: "80vh", maxHeight: "90vh" }}>
-                        <div
-                            style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                marginBottom: "16px",
-                            }}
-                        >
-                            <h3 className="font-bold text-lg" style={{ color: "var(--brand-pink)" }}>
-                                📌 รายการร้านอาหาร
-                            </h3>
-                            <button
-                                onClick={() => setShowPinListModal(false)}
-                                style={{
-                                    background: "none",
-                                    border: "none",
-                                    fontSize: "24px",
-                                    cursor: "pointer",
-                                }}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        {/* ใช้ Sidebar ตัวเดียวกับฝั่ง desktop จะได้มีตัวกรอง/เรียงลำดับชุดเดียวกัน */}
-                        <div style={{ height: "calc(80vh - 110px)" }}>
-                            <Sidebar
-                                places={places}
-                                search={search}
-                                setSearch={setSearch}
-                                sortBy={sortBy}
-                                setSortBy={setSortBy}
-                                minRating={minRating}
-                                setMinRating={setMinRating}
-                                currentLocation={currentLocation}
-                                selectedPlaceId={selectedPlaceId}
-                                setSelectedPlaceId={(id) => {
-                                    setSelectedPlaceId(id);
-                                    setShowPinListModal(false);
-                                }}
-                                onDeletePlace={handleDeletePlace}
-                                onEditPlace={(id) => {
-                                    setShowPinListModal(false);
-                                    handleOpenEdit(id);
-                                }}
-                            />
-                        </div>
-                    </div>
-                    <div
-                        className="modal-backdrop"
-                        onClick={() => setShowPinListModal(false)}
-                        style={{ cursor: "pointer" }}
-                    />
-                </dialog>
-            )}
+            {/* มือถือ/แท็บเล็ต — Sidebar ตัวเดียวกับจอคอม ตัวกรอง/เรียงลำดับจึงเป็นชุดเดียวกัน */}
+            <Sheet open={showPinList} onClose={() => setShowPinList(false)} title="รายการร้านอาหาร" size="tall">
+                <Sidebar
+                    {...sidebarProps}
+                    bare
+                    setSelectedPlaceId={(id) => {
+                        setSelectedPlaceId(id);
+                        setShowPinList(false);
+                    }}
+                    onEditPlace={(id) => {
+                        setShowPinList(false);
+                        handleOpenEdit(id);
+                    }}
+                />
+            </Sheet>
         </FoodMapPageContainer>
     );
 };

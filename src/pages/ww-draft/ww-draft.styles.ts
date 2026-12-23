@@ -490,3 +490,60 @@ export const WWReadout = styled.div`
     gap: 8px;
     align-items: baseline;
 `;
+
+
+/* ---------------------------------------------------------------------------
+ * หน้าต่าง (แทน modal ของ daisyUI) — เปิด/ปิดด้วย showModal()/close() เหมือนเดิม
+ * หน้าตาคงเดิม: กล่องขาวขอบเส้นผม มุม 12px · ปุ่ม ✕ กลมมุมขวาบน · แตะพื้นหลังแล้วปิด
+ * ------------------------------------------------------------------------- */
+export const WWDialog = styled.dialog<{ $width: string }>`
+    width: min(${({ $width }) => $width}, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 5em);
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+
+    &::backdrop {
+        background: rgba(0, 0, 0, 0.3);
+    }
+`;
+
+export const WWDialogBody = styled.div`
+    position: relative;
+    max-height: calc(100vh - 5em);
+    overflow-y: auto;
+    padding: 24px;
+    background: ${wwTheme.surface};
+    color: ${wwTheme.text};
+    font-family: ${wwTheme.fontBody};
+    border: 2px solid ${wwTheme.line};
+    border-radius: ${wwTheme.radiusLg};
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+`;
+
+export const WWDialogClose = styled.button`
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover {
+        background: color-mix(in srgb, ${wwTheme.text} 10%, transparent);
+    }
+    &:focus-visible {
+        outline: 2px solid ${wwTheme.text};
+        outline-offset: 2px;
+    }
+`;

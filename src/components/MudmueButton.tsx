@@ -1,110 +1,81 @@
+import { color, radius } from "../styles/theme";
+
 import React from "react";
 import styled from "styled-components";
 
-interface MudmueButtonContainerProps {
-    size: SizeType;
-    theme: ThemeType;
-}
-const MudmueButtonContainer = styled.button<MudmueButtonContainerProps>`
-    ${({ size }) => {
-        switch (size) {
-            case "small":
-                return `
-          width: 50%;
-          max-width: 186px;
-        `;
-            case "medium":
-                return `
-          width: 75%;
-          max-width: 261px;
-        `;
-            case "large":
-                return `
-          width: 100%;
-          max-width: 375px;
-        `;
-            default:
-                return `
-      width: 100%;
-      max-width: 375px;
-    `;
-        }
-    }}
-    height: 4rem;
-    border-radius: 50px;
-    ${({ theme }) => {
-        switch (theme) {
-            case "primary":
-                return `
-                  background-color: #0000FF;
-                  color: white;
-                  &:hover {
-                    background-color: #FFFFFF;
-                    color: #8080FF;
-                    box-shadow: 0px 0px 5px 0px #0000FF;
-                    -webkit-box-shadow: 0px 0px 5px 0px #0000FF;
-                    -moz-box-shadow: 0px 0px 5px 0px #0000FF;
-                  }
-          `;
-            case "secondary":
-                return `
-                  background-color: #FF1493;
-                  color: white;
-                  &:hover {
-                    background-color: #FFFFFF;
-                    color: #FF89C9;
-                    border: 1px solid #FF1493;
-                    box-shadow: 0px 0px 5px 0px #FF1493;
-                    -webkit-box-shadow: 0px 0px 5px 0px #FF1493;
-                    -moz-box-shadow: 0px 0px 5px 0px #FF1493;
-                  }
-          `;
-            case "outline-primary":
-                return `
-                  background-color: white;
-                  color: #0000FF;
-                  border: 1px solid #0000FF;
-                  &:hover {
-                    box-shadow: 0px 0px 5px 0px #0000FF;
-                    -webkit-box-shadow: 0px 0px 5px 0px #0000FF;
-                    -moz-box-shadow: 0px 0px 5px 0px #0000FF;
-                  }
-          `;
-            case "outline-secondary":
-                return `
-                  background-color: white;
-                  color: #FF1493;
-                  border: 1px solid #FF1493;
-                  &:hover {
-                    border: 1px solid #FF1493;
-                    box-shadow: 0px 0px 5px 0px #FF1493;
-                    -webkit-box-shadow: 0px 0px 5px 0px #FF1493;
-                    -moz-box-shadow: 0px 0px 5px 0px #FF1493;
-                  }
-              `;
-            default:
-                return `
-            background-color: #0000FF;
-            box-shadow: 0px 0px 5px 0px #8080FF;
-            -webkit-box-shadow: 0px 0px 5px 0px #8080FF;
-            -moz-box-shadow: 0px 0px 5px 0px #8080FF;
-            color: white;`;
-        }
-    }}
-    &:disabled {
-        background-color: #d4d2d5;
-        color: #7c7878;
-        border: none;
-        box-shadow: 0px 0px 5px 0px #d4d2d5;
-        -webkit-box-shadow: 0px 0px 5px 0px #d4d2d5;
-        -moz-box-shadow: 0px 0px 5px 0px #d4d2d5;
-    }
-    display: flex;
-    justify-content: center;
-    align-items: center;
-`;
+/**
+ * ปุ่มกลางของเว็บ (ทิศทาง B: ทรงแคปซูล · ไม่มีเงาเรือง · focus ring ชัด)
+ *
+ * ความกว้าง: ยืดเต็มพื้นที่ที่ได้ แต่ไม่เกินเพดานของแต่ละขนาด — บนมือถือจึงไม่ล้นจอ
+ * theme "secondary" (ชมพู) ใช้ชมพูเข้มขึ้น (`dangerInk`) เป็นพื้น เพราะตัวหนังสือขาวบน
+ * `#ff1493` คอนทราสต์ไม่ถึง 4.5:1
+ */
+
 type SizeType = "small" | "medium" | "large";
 type ThemeType = "primary" | "secondary" | "outline-primary" | "outline-secondary";
+
+const MAX_WIDTH: Record<SizeType, string> = { small: "186px", medium: "261px", large: "375px" };
+
+const TONE: Record<ThemeType, string> = {
+    primary: `
+        background: ${color.primary};
+        color: ${color.onPrimary};
+        &:hover:not(:disabled) { background: ${color.primaryHover}; }
+        &:active:not(:disabled) { background: ${color.primaryActive}; }
+    `,
+    secondary: `
+        background: ${color.dangerInk};
+        color: ${color.onPrimary};
+        &:hover:not(:disabled) { background: ${color.dangerHover}; }
+        &:active:not(:disabled) { background: ${color.dangerActive}; }
+    `,
+    "outline-primary": `
+        background: ${color.surface};
+        color: ${color.primary};
+        box-shadow: inset 0 0 0 1.5px ${color.primary};
+        &:hover:not(:disabled) { background: ${color.primaryTint}; }
+        &:active:not(:disabled) { background: ${color.primaryTintStrong}; }
+    `,
+    "outline-secondary": `
+        background: ${color.surface};
+        color: ${color.dangerInk};
+        box-shadow: inset 0 0 0 1.5px ${color.danger};
+        &:hover:not(:disabled) { background: ${color.dangerTint}; }
+        &:active:not(:disabled) { background: ${color.dangerTintStrong}; }
+    `,
+};
+
+const Button = styled.button<{ $size: SizeType; $tone: ThemeType }>`
+    width: 100%;
+    max-width: ${({ $size }) => MAX_WIDTH[$size]};
+    min-height: 52px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: ${radius.pill};
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    ${({ $tone }) => TONE[$tone]}
+
+    &:focus-visible {
+        outline: 3px solid ${color.primary};
+        outline-offset: 2px;
+    }
+    &:disabled {
+        background: ${color.disabledBg};
+        color: ${color.disabledInk};
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+`;
+
 interface MudmueButtonProps {
     onClick?: () => void;
     children?: React.ReactNode;
@@ -112,17 +83,15 @@ interface MudmueButtonProps {
     theme?: ThemeType;
     disabled?: boolean;
 }
-export const MudmueButton = (props: MudmueButtonProps) => {
-    const {
-        onClick = () => {},
-        children = <span>Hello</span>,
-        size = "large",
-        theme = "primary",
-        disabled = false,
-    } = props;
-    return (
-        <MudmueButtonContainer size={size} onClick={onClick} theme={theme} disabled={disabled}>
-            {children}
-        </MudmueButtonContainer>
-    );
-};
+
+export const MudmueButton = ({
+    onClick = () => {},
+    children = <span>Hello</span>,
+    size = "large",
+    theme = "primary",
+    disabled = false,
+}: MudmueButtonProps) => (
+    <Button type="button" $size={size} $tone={theme} onClick={onClick} disabled={disabled}>
+        {children}
+    </Button>
+);

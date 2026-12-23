@@ -1,5 +1,6 @@
 import React from "react";
 import { breakpoints } from "../styles/breakpoints";
+import { color } from "../styles/theme";
 import styled from "styled-components";
 
 /**
@@ -40,8 +41,8 @@ interface PageHeaderProps {
     className?: string;
 }
 
-/** เทาของ label/breadcrumb — คู่กับ --brand-ink ที่เป็นสีตัวอักษรหลัก */
-const MUTED = "#6f6d7d";
+/** เทาของ label/breadcrumb — ค่าเดียวกับ token กลาง (ผ่าน 4.5:1 บนพื้นม่วงอ่อน) */
+const MUTED = color.muted;
 
 const defaultAppearance: Required<PageHeaderAppearance> = {
     ink: "var(--brand-ink)",

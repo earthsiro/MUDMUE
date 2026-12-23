@@ -31,6 +31,7 @@ import { countSessionsWithProfile } from "../../../services/hanService";
 import { countUnfinishedMatchesWithProfile } from "../../../services/matchService";
 import { formatDateTime } from "../../../helpers/formatDate";
 import styled from "styled-components";
+import { DialogBox, DialogFrame } from "../../../components/Sheet";
 
 const Wrap = styled.div`
     width: 100%;
@@ -263,8 +264,8 @@ export const MudmueProfile = () => {
                 </ChokTableWrap>
             )}
 
-            <dialog id="profile_modal" className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id="profile_modal">
+                <DialogBox>
                     <ModalBox>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <ModalHeading>{formProfile.id != null ? "แก้ไขโปรไฟล์" : "เพิ่มโปรไฟล์"}</ModalHeading>
@@ -346,11 +347,11 @@ export const MudmueProfile = () => {
                             </ModalActions>
                         </Form>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
 
-            <dialog id="confirm_modal" className="modal">
-                <div className="modal-box w-11/12 max-w-md" style={{ background: chok.surface }}>
+            <DialogFrame id="confirm_modal">
+                <DialogBox>
                     <ModalBox>
                         <ModalHeading>{isLinked ? "ลบไม่ได้ — ซ่อนแทนไหม?" : "ลบโปรไฟล์นี้?"}</ModalHeading>
                         <span>
@@ -388,8 +389,8 @@ export const MudmueProfile = () => {
                             )}
                         </ModalActions>
                     </ModalBox>
-                </div>
-            </dialog>
+                </DialogBox>
+            </DialogFrame>
         </Wrap>
     );
 };

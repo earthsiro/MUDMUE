@@ -5,10 +5,10 @@ export default {
     extend: {
       fontFamily: {
         prompt: ['Prompt', 'sans-serif'],
-        noto: ['"Noto Sans"', 'sans-serif'],
+        noto: ['"Noto Sans Thai"', '"Noto Sans"', 'sans-serif'],
       },
     },
   },
-  plugins: [require('daisyui')],
+  plugins: [],
 }
 
